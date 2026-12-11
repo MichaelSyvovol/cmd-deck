@@ -24,18 +24,33 @@ const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { s
 const TITLE = 'cmd-deck'
 const PR_POLL_MS = 5 * 60_000
 
-// shortcut: module flag resets on reload, which is when a re-run is wanted
+// shortcut: module state resets on reload, which is when a re-run is wanted
 let started = false
+let starting: Promise<void> | undefined
 
 // A mod loaded by /reload-plugins never sees session.start; the first render without a folder runs it.
 export function ensureStarted($: EngineInterface, cwd: string) {
   if (cwd !== '' || started) return
   started = true
-  void $.clock.after(0, async () => start($, await $.session.cwd()))
+  void $.clock.after(0, async () => {
+    try {
+      await start($, await $.session.cwd())
+    } catch (err) {
+      started = false
+      starting = undefined
+      $.ui.log(`cmd-deck: start failed: ${String(err)}`)
+    }
+  })
 }
 
-export async function start($: EngineInterface, cwd: string) {
+// Every caller awaits the same run, so a draw and session.start never start twice.
+export function start($: EngineInterface, cwd: string) {
   started = true
+  starting ??= run($, cwd)
+  return starting
+}
+
+async function run($: EngineInterface, cwd: string) {
   await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks, PRs, Issues, Agents)' })
   await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
   await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })

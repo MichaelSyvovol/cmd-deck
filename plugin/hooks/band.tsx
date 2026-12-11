@@ -85,7 +85,7 @@ export const registerBand = (on: On) => {
         <Button key="open:issues" label={`Open issues tab, ${open.length} assigned`} plain onPress={() => showPane($, 'issues')}>
           {meta.error
             ? <Text color="red">◎ issues !</Text>
-            : <Text color={open.length > 0 ? 'yellow' : undefined} dimColor={open.length === 0}>◎ issues {open.length}</Text>}
+            : <Text color={open.length > 0 ? 'yellow' : undefined} dimColor={open.length === 0}>◎ issues {meta.issueTotal ?? open.length}</Text>}
         </Button>
         {busy > 0 && <Text dimColor>   </Text>}
         {busy > 0 && (

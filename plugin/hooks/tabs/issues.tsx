@@ -12,7 +12,7 @@ const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape:
 
 export async function issuesLabel($: EngineInterface) {
   if ((await read($, prMeta)).error) return 'Issues !'
-  return `Issues ${(await read($, issues)).length}`
+  return `Issues ${(await read($, prMeta)).issueTotal ?? (await read($, issues)).length}`
 }
 
 // The Issues tab: view and click-through only; the project status is moved elsewhere.

@@ -17,6 +17,8 @@ const LOOK: Record<string, { glyph: string; color?: string; dim?: boolean }> = {
   idle: { glyph: '○', dim: true },
 }
 
+const ACTIVE = new Set(['pending', 'running', 'waiting'])
+
 const elapsed = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
@@ -39,7 +41,7 @@ export async function agentsBody($: EngineInterface, { Box, Text }: Els, width: 
           <Box flexDirection="row">
             <Text color={look.color} dimColor={look.dim}>{look.glyph} {a.status} </Text>
             <Text>{text}</Text>
-            <Text dimColor> {a.type}{a.startTime !== undefined ? ` · ${elapsed(now - a.startTime)}` : ''}</Text>
+            <Text dimColor> {a.type}{a.startTime !== undefined && ACTIVE.has(a.status) ? ` · ${elapsed(now - a.startTime)}` : ''}</Text>
           </Box>
         )
       })}

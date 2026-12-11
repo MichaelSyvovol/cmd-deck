@@ -132,3 +132,22 @@ test('a refused agent list keeps the previous list and logs', async ($, on: any)
   expect(await ui.find({ type: 'Text', text: /invented task a1/ })).toBeTruthy()
   await ui.unmount()
 })
+
+test('a finished agent shows no elapsed time', async ($, on) => {
+  engine(on, [agent('a2', 'completed')])
+  await $.command.run({ command: 'agents-panel', args: '' } as never)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.drawn()
+  expect(await ui.find({ type: 'Text', text: /Explore/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /1m 5s/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('an active agent shows its elapsed time', async ($, on) => {
+  engine(on, [agent('a1', 'running')])
+  await $.command.run({ command: 'agents-panel', args: '' } as never)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.drawn()
+  expect(await ui.find({ type: 'Text', text: /1m 5s/ })).toBeTruthy()
+  await ui.unmount()
+})

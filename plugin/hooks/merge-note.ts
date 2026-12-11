@@ -1,4 +1,4 @@
-import { atom, read, update } from 'claude-code'
+import { atom, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Pr } from '../types'
@@ -17,8 +17,12 @@ export const vanished = (before: Pr[], after: Pr[]) => before.filter(p => !after
 
 // Tells the session a PR was merged; marked first so a second refresh never repeats it.
 export async function announceMerged($: EngineInterface, pr: Pr, where: 'pane' | 'github', consent?: string) {
-  if ((await read($, announced)).includes(pr.id)) return
-  await update($, announced, ids => [...ids, pr.id])
+  let added = false
+  await update($, announced, ids => {
+    added = !ids.includes(pr.id)
+    return added ? [...ids, pr.id] : ids
+  })
+  if (!added) return
   // A rejected submit must not leave the PR marked as sent.
   $.prompt.submit(consent ? { text: mergedText(pr, where), consent } : { text: mergedText(pr, where) })
     .catch(() => update($, announced, ids => ids.filter(id => id !== pr.id)))

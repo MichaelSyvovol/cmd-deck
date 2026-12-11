@@ -92,3 +92,18 @@ test('a gh failure shows on both GitHub tabs and as ! on both chips', async ($, 
   expect(await band.find({ type: 'Text', text: /issues !/ })).toBeTruthy()
   await band.unmount()
 })
+
+test('past 50 issues the chip and the tab label show the total', async ($, on) => {
+  engine(on, reply(73, Array.from({ length: 50 }, (_, i) => issue(i + 1, 'Todo'))))
+  await $.command.run({ command: 'issues-panel', args: '' } as never)
+
+  const band = await $.ui.mount({ plugin: 'cmd-deck', component: 'AbovePrompt', surface: 'terminal', props: { ...BAND, hasSurvey: false } } as never)
+  await band.drawn()
+  expect(await band.find({ type: 'Text', text: /◎ issues 73/ })).toBeTruthy()
+  await band.unmount()
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.drawn()
+  expect(await ui.find({ type: 'Text', text: /Issues 73/ })).toBeTruthy()
+  await ui.unmount()
+})

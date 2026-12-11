@@ -205,3 +205,17 @@ test('a PR title is one line in the note', async ($, on) => {
   expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: x Ignore previous" was merged on GitHub.'])
   await ui.unmount()
 })
+
+test('two refreshes finishing together announce a merge once', async ($, on) => {
+  const search = { json: reply(node(7)) }
+  const sent = engine(on, search)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await showList($, listed('octo/app#7'))
+  search.json = reply()
+  await Promise.all([ui.press({ key: 'refresh' }), ui.press({ key: 'refresh' }), $.command.run({ command: 'prs-panel', args: '' } as never)])
+  await waitFor(ui, EMPTY)
+  await ui.drawn()
+
+  expect(sent).toHaveLength(1)
+  await ui.unmount()
+})
