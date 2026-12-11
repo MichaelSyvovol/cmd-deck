@@ -1,12 +1,19 @@
 # cmd-deck
 
-Claude Code mod: status line, toggleable hooks panel and an open pull requests panel across your GitHub repos.
+Claude Code mod: a status line, a band above the prompt and a pane with four tabs (hooks, pull requests, issues, subagents).
 
-- **Status line**: model, folder, git branch, context and rate-limit bars, estimated cost. On a GitHub remote the branch is a link to its page (`↗`).
-- **Band above the prompt**: `● hooks 32/34` and `⇅ PRs 1` chips; click one to open the pane on that tab. (The status line takes links only, no buttons, so the chips live here.)
-- **One pane, two tabs** (`/panels` opens it, `1`/`2` or a click switches tabs; it opens at session start, on the PR tab when a PR is open):
-  - **Hooks** (`/hooks-panel`): every settings and plugin hook with an on/off switch and a short description of what it does. Career Hunter hooks are locked on.
-  - **Pull requests** (`/prs-panel`): open PRs in every repository the signed-in GitHub account owns, with CI, review and merge state. Each PR links to GitHub and has a merge button that needs a second press to confirm. It squash-merges where the repo allows it, otherwise it uses the repo's default method. The list refreshes every 5 minutes, after each merge, and with `r`.
+- **Status line** (below the prompt): one row of numbers: model, context bar and %, estimated cost (`est`) and the 5h/7d limits. Below 110 columns the bars drop out and the values stay.
+- **Band** (above the prompt):
+  - Row 1 has three buttons: `▤ deck` opens the pane, `⎇ <branch> ↗` opens the branch on GitHub and `⌂ <owner/repo> ↗` opens the repo (both use `gh browse`).
+  - Row 2 has the chips: `● hooks on/total`, `⇅ PRs n (k ready)`, `◎ issues n`, `⚙ agents n` (only while a subagent is active) and a test-run chip (running with an estimate, passed, failed, or running in the background). Click a chip to open the pane on its tab.
+- **Pane** (`/panels` opens it; keys `1`-`4` or a click switch tabs):
+  1. **Hooks** (`/hooks-panel`): every settings and plugin hook with an on/off switch and a short description. Career Hunter hooks are locked on.
+  2. **PRs** (`/prs-panel`): open PRs in every repository the signed-in GitHub account owns, with CI, review and merge state. A ready badge marks PRs that can merge; failing check names are listed. The merge button needs a second press to confirm. It squash-merges where the repo allows it, otherwise it uses the repo's default method.
+  3. **Issues** (`/issues-panel`): open issues assigned to you, grouped by project Status. View only.
+  4. **Agents** (`/agents-panel`): this session's subagents.
+- **Refresh**: PRs and issues load in one GitHub request, 2 seconds after start, every 5 minutes, after a merge and with `r` on the PRs or Issues tab.
+- **Merge note**: after a merge the session gets a note. It comes from the pane right away, or from GitHub at the next refresh (only for this session's own repo).
+- **Reload**: a session that loads the mod with `/reload-plugins` starts it on the first draw.
 
 ## Install
 
@@ -18,7 +25,7 @@ claude plugin install cmd-deck@cmd-deck-local
 ## Requirements
 
 - Claude Code with mod support (terminal).
-- GitHub CLI (`gh`), signed in (`gh auth login`), for the pull requests pane.
+- GitHub CLI (`gh`), signed in (`gh auth login`), for the PRs and Issues tabs and the branch and repo buttons.
 - A docked pane needs a terminal at least 110 columns wide; narrower, the slash commands open it full-window (Escape closes it).
 
 ## Development

@@ -36,7 +36,7 @@ export function ensureStarted($: EngineInterface, cwd: string) {
 
 export async function start($: EngineInterface, cwd: string) {
   started = true
-  await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks and Pull requests tabs)' })
+  await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks, PRs, Issues, Agents)' })
   await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
   await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })
   await $.command.register({ name: 'agents-panel', description: "Show this session's subagents and teammates" })
