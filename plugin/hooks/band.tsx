@@ -8,7 +8,7 @@ import { hookCount } from './tabs/hooks'
 const hooks = atom({ plugin: 'cmd-deck', key: 'hooks' } as const, [], { shape: 'hooks-2' })
 const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-1' })
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
-const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-1' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
 
 export const registerBand = (on: On) => {
   // One row above the prompt: clickable chips that open the pane on a tab. No hotkeys here:

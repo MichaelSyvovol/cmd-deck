@@ -36,9 +36,13 @@ export type Pr = {
   mergeState: string
   canMerge: boolean
   method: MergeMethod
+  isReady: boolean
+  failed: string[]
 }
 
-export type PrMeta = { login?: string; at?: number; error?: string; busy?: string }
+export type Issue = { id: string; repo: string; number: number; title: string; url: string; labels: string[]; status?: string }
+
+export type PrMeta = { login?: string; at?: number; error?: string; busy?: string; issueTotal?: number }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -50,6 +54,7 @@ declare module 'claude-code' {
       desc: Shaped<Record<string, Desc>>
       focus: Shaped<string>
       prs: Shaped<Pr[]>
+      issues: Shaped<Issue[]>
       prMeta: Shaped<PrMeta>
       armed: Shaped<string>
       tab: Shaped<Tab>

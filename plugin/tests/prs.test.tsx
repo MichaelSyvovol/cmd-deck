@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { mergeArgv, parsePrs, prQueryArgv, stateNote } from '../hooks/prs'
+import { ghQueryArgv, parseGithub } from '../hooks/gh-query'
+import { mergeArgv, stateNote } from '../hooks/prs'
 
 // Invented fixture in the shape `gh api graphql` returns.
 const node = (over: Record<string, unknown> = {}) => ({
@@ -16,10 +17,10 @@ const node = (over: Record<string, unknown> = {}) => ({
   commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
   ...over,
 })
-const reply = (...nodes: unknown[]) => JSON.stringify({ data: { search: { nodes } } })
+const reply = (...nodes: unknown[]) => JSON.stringify({ data: { prs: { nodes }, issues: { issueCount: 0, nodes: [] } } })
 
-test('parsePrs reads each PR and skips nodes that are not PRs', () => {
-  const list = parsePrs(reply(node(), {}, node({ number: 8, isDraft: true, commits: { nodes: [{ commit: { statusCheckRollup: null } }] } })))
+test('parseGithub reads each PR and skips nodes that are not PRs', () => {
+  const { prs: list } = parseGithub(reply(node(), {}, node({ number: 8, isDraft: true, commits: { nodes: [{ commit: { statusCheckRollup: null } }] } })))
 
   expect(list.map(p => p.id)).toEqual(['octo/app#7', 'octo/app#8'])
   expect(list[0]).toMatchObject({ checks: 'SUCCESS', review: 'NONE', canMerge: true, method: 'squash' })
@@ -28,7 +29,7 @@ test('parsePrs reads each PR and skips nodes that are not PRs', () => {
 })
 
 test('a conflicting PR has no merge button; a repo without squash uses its own default', () => {
-  const [dirty, rebase] = parsePrs(reply(
+  const { prs: [dirty, rebase] } = parseGithub(reply(
     node({ mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' }),
     node({ number: 9, repository: { nameWithOwner: 'octo/lib', squashMergeAllowed: false, viewerDefaultMergeMethod: 'REBASE' } }),
   ))
@@ -39,10 +40,10 @@ test('a conflicting PR has no merge button; a repo without squash uses its own d
 })
 
 test('the search is scoped to the login and passed as one argument', () => {
-  const argv = prQueryArgv('octo')
+  const argv = ghQueryArgv('octo')
 
   expect(argv.slice(0, 3)).toEqual(['gh', 'api', 'graphql'])
-  expect(argv).toContain('q=is:pr is:open archived:false user:octo sort:updated-desc')
+  expect(argv).toContain('prs=is:pr is:open archived:false user:octo sort:updated-desc')
 })
 
 const PR_PANE = {

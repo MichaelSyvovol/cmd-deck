@@ -4,7 +4,7 @@ import { branchUrl } from '../hooks/logic'
 
 const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
 const prReply = JSON.stringify({
-  data: { search: { nodes: [{
+  data: { issues: { issueCount: 0, nodes: [] }, prs: { nodes: [{
     number: 3, title: 'fix: invented', url: 'https://github.com/octo/app/pull/3', isDraft: false,
     mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', reviewDecision: null, author: { login: 'octo' },
     repository: { nameWithOwner: 'octo/app', squashMergeAllowed: true, viewerDefaultMergeMethod: 'MERGE' },
