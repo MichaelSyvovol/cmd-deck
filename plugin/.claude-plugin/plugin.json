@@ -1,0 +1,9 @@
+{
+  "name": "cmd-deck",
+  "description": "Claude Code mod: status line, toggleable hooks panel and an open pull requests panel across your GitHub repos.",
+  "license": "MIT",
+  "author": {
+    "name": "Michael Syvovol"
+  },
+  "types": "./types/index.d.ts"
+}

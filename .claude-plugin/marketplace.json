@@ -1,0 +1,13 @@
+{
+  "name": "cmd-deck-local",
+  "owner": {
+    "name": "Michael Syvovol"
+  },
+  "plugins": [
+    {
+      "name": "cmd-deck",
+      "source": "./plugin",
+      "description": "Claude Code mod: status line, toggleable hooks panel and an open pull requests panel across your GitHub repos."
+    }
+  ]
+}

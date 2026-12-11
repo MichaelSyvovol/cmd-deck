@@ -1,0 +1,58 @@
+export type HookRow = {
+  id: string
+  source: string
+  event: string
+  matcher?: string
+  what: string
+  root?: string
+  isLive: boolean
+  isLocked: boolean
+}
+
+export type Desc = { text: string; by: 'claude' | 'haiku'; at?: number }
+
+export type Usage = {
+  ctx?: number
+  cost?: number
+  limits: { kind: string; pct: number }[]
+}
+
+export type View = { cwd: string; branch?: string; remote?: string }
+
+export type Tab = 'hooks' | 'prs'
+
+export type MergeMethod = 'squash' | 'merge' | 'rebase'
+
+export type Pr = {
+  id: string
+  repo: string
+  number: number
+  title: string
+  url: string
+  author: string
+  isDraft: boolean
+  checks: string
+  review: string
+  mergeState: string
+  canMerge: boolean
+  method: MergeMethod
+}
+
+export type PrMeta = { login?: string; at?: number; error?: string; busy?: string }
+
+declare module 'claude-code' {
+  interface PluginState {
+    'cmd-deck': {
+      hooks: Shaped<HookRow[]>
+      off: Shaped<string[]>
+      usage: Shaped<Usage>
+      view: Shaped<View>
+      desc: Shaped<Record<string, Desc>>
+      focus: Shaped<string>
+      prs: Shaped<Pr[]>
+      prMeta: Shaped<PrMeta>
+      armed: Shaped<string>
+      tab: Shaped<Tab>
+    }
+  }
+}
