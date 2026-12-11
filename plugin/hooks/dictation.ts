@@ -8,8 +8,13 @@ import { isUkrainian, nextLanguage, withLanguage } from './language'
 const dictation = atom({ plugin: 'cmd-deck', key: 'dictation' } as const, '' as '' | 'uk' | 'en', { shape: 'dictation-1' })
 
 export async function loadDictation($: EngineInterface): Promise<void> {
-  const language = await $.settings.read({ key: 'language' })
-  await update($, dictation, () => (isUkrainian(language) ? 'uk' : 'en'))
+  try {
+    const language = await $.settings.read({ key: 'language' })
+    await update($, dictation, () => (isUkrainian(language) ? 'uk' : 'en'))
+  } catch (err) {
+    // the button stays hidden; the start path goes on
+    $.ui.log(`cmd-deck: dictation language not read: ${String(err)}`)
+  }
 }
 
 export async function toggleDictation($: EngineInterface): Promise<void> {

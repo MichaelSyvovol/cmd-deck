@@ -8,13 +8,17 @@ const FILE = `${HOME}/settings.json`
 const ALT_S = { component: 'Prompt', requestId: 'site:prompt', key: 's', meta: true } as const
 
 // Stands for the engine: a settings file, a language setting and the toast log.
-const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown } = {}) => {
+const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown; readThrows?: boolean } = {}) => {
+  let opened = 0
   const writes: { path: string; text: string; ifVersion: unknown }[] = []
   const toasts: string[] = []
   on('command.register', () => ({ value: { command: 'x' } }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
   on('ui.focus', () => ({}))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', () => {
+    opened += 1
+    return { value: { isPlaced: true } }
+  })
   on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
   on('clock.after', () => ({ value: {} }))
   on('clock.every', () => ({ value: {} }))
@@ -23,7 +27,10 @@ const engine = (on: any, o: { text?: string; version?: number; missing?: boolean
   on('agent.list', () => ({ value: [] }))
   on('vcs.detect', () => ({ vcs: 'git', root: '/', mainRoot: null, branch: 'main', revision: null, defaultBranch: null, remote: null }))
   on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'CLAUDE_CONFIG_DIR' ? HOME : undefined }))
-  on('settings.read', () => ({ value: o.language === undefined ? {} : { language: o.language } }))
+  on('settings.read', (_: unknown, e: any) => {
+    if (o.readThrows && e.source === undefined) throw new Error('settings unreadable')
+    return { value: o.language === undefined ? {} : { language: o.language } }
+  })
   on('fs.stat', () => {
     if (o.missing) throw new Error('ENOENT')
     return { value: { version: o.version ?? 1 } }
@@ -40,7 +47,7 @@ const engine = (on: any, o: { text?: string; version?: number; missing?: boolean
     toasts.push(e.text)
     return { value: undefined }
   })
-  return { writes, toasts }
+  return { writes, toasts, opened: () => opened }
 }
 
 const start = async ($: any) => {
@@ -104,6 +111,17 @@ test('a broken settings file is not written', async ($, on) => {
   await band.unmount()
 })
 
+test('a failing language read leaves the button hidden and the start path going', async ($, on) => {
+  const { opened } = engine(on, { readThrows: true })
+  const band = await start($)
+  expect(opened()).toBe(1)
+  expect(await band.find({ key: 'place:deck' })).toBeTruthy()
+  expect(await band.find({ key: 'place:dictation' })).toBeUndefined()
+  await band.unmount()
+})
+
+// No way found to raise ui.key from the kit: the engine `$` has no ui.key call (checked at runtime and in the testing types), so the
+// on('ui.key', { component: 'Prompt' }) registration in register.tsx is covered by no test; only dictationKey is.
 // The kit cannot raise ui.key and its $ is not the hook's $, so the handler is called with a spy for the toggle.
 test('Alt+S at the prompt toggles and takes the key', async () => {
   let toggled = 0
