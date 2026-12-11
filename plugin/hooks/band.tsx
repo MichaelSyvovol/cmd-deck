@@ -1,0 +1,38 @@
+import { atom, read } from 'claude-code'
+import type { On } from 'claude-code'
+
+import { showPane } from './pane'
+import { hookCount } from './tabs/hooks'
+
+// Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
+const hooks = atom({ plugin: 'cmd-deck', key: 'hooks' } as const, [], { shape: 'hooks-2' })
+const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-1' })
+const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-1' })
+
+export const registerBand = (on: On) => {
+  // One row above the prompt: clickable chips that open the pane on a tab. No hotkeys here:
+  // a band Button's digit hotkey answers a digit typed into an empty prompt.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const rows = await read($, hooks)
+    const list = await read($, prs)
+    const meta = await read($, prMeta)
+    if (rows.length === 0 && meta.at === undefined && !meta.error) return next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const count = hookCount(rows, await read($, off))
+    return (
+      <Box flexDirection="row">
+        <Button key="open:hooks" label={`Open hooks tab, ${count.on} of ${count.total} on`} plain onPress={() => showPane($, 'hooks')}>
+          <Text color={count.isAnyOff ? 'yellow' : 'green'}>● hooks {count.on}/{count.total}</Text>
+        </Button>
+        <Text dimColor>   </Text>
+        <Button key="open:prs" label={`Open pull requests tab, ${list.length} open`} plain onPress={() => showPane($, 'prs')}>
+          {meta.error
+            ? <Text color="red">⇅ PRs !</Text>
+            : <Text color={list.length > 0 ? 'yellow' : undefined} dimColor={list.length === 0}>⇅ PRs {list.length}</Text>}
+        </Button>
+      </Box>
+    )
+  })
+}
