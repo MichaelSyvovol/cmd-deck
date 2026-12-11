@@ -100,7 +100,7 @@ test('a ready PR shows a ready badge and the band counts it', async ($, on) => {
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.drawn()
-  expect(await ui.find({ type: 'Text', text: /ready/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /^ · ready$/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /PRs 1 · 1 ready/ })).toBeTruthy()
   await ui.unmount()
 
