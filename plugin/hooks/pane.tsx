@@ -5,6 +5,7 @@ import { refreshGithub } from './github'
 import type { Tab } from '../types'
 import { hooksBody, hooksLabel } from './tabs/hooks'
 import type { Els } from './tabs/hooks'
+import { agentsBody, agentsLabel } from './tabs/agents'
 import { issuesBody, issuesLabel } from './tabs/issues'
 import { prsBody, prsLabel } from './tabs/prs'
 
@@ -23,14 +24,17 @@ export const TABS: TabSpec[] = [
   { id: 'hooks', hotkey: '1' },
   { id: 'prs', hotkey: '2' },
   { id: 'issues', hotkey: '3' },
+  { id: 'agents', hotkey: '4' },
 ]
 
 function tabLabel($: EngineInterface, id: Tab) {
+  if (id === 'agents') return agentsLabel($)
   if (id === 'issues') return issuesLabel($)
   return id === 'prs' ? prsLabel($) : hooksLabel($)
 }
 
 function tabBody($: EngineInterface, id: Tab, els: Els, width: number) {
+  if (id === 'agents') return agentsBody($, els, width)
   if (id === 'issues') return issuesBody($, els, width)
   return id === 'prs' ? prsBody($, els, width) : hooksBody($, els, width)
 }
@@ -51,7 +55,7 @@ export async function showPane($: EngineInterface, to?: Tab) {
   if (to) await update($, tab, () => to)
   const now = await read($, tab)
   // The pane opens first (it shows "Loading…"), then the list is fetched.
-  const out = await openPane($, now === 'prs' ? 'Pull requests' : now === 'issues' ? 'Issues' : 'Hooks')
+  const out = await openPane($, now === 'prs' ? 'Pull requests' : now === 'issues' ? 'Issues' : now === 'agents' ? 'Agents' : 'Hooks')
   if (to === 'prs' || to === 'issues') await refreshGithub($)
   return out
 }

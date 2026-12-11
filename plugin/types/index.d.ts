@@ -19,7 +19,7 @@ export type Usage = {
 
 export type View = { cwd: string; branch?: string; remote?: string }
 
-export type Tab = 'hooks' | 'prs' | 'issues'
+export type Tab = 'hooks' | 'prs' | 'issues' | 'agents'
 
 export type MergeMethod = 'squash' | 'merge' | 'rebase'
 
@@ -41,6 +41,8 @@ export type Pr = {
 }
 
 export type Issue = { id: string; repo: string; number: number; title: string; url: string; labels: string[]; status?: string }
+
+export type AgentRow = { id: string; description: string; type: string; status: string; startTime?: number }
 
 export type PrMeta = { login?: string; at?: number; error?: string; busy?: string; issueTotal?: number }
 
@@ -64,6 +66,7 @@ declare module 'claude-code' {
       focus: Shaped<string>
       prs: Shaped<Pr[]>
       issues: Shaped<Issue[]>
+      agents: Shaped<AgentRow[]>
       prMeta: Shaped<PrMeta>
       armed: Shaped<string>
       announced: Shaped<string[]>

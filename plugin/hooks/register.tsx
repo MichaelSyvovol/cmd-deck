@@ -8,6 +8,7 @@ import { registerBand } from './band'
 import { registerStatusLine } from './statusline'
 import { registerTestTracker } from './test-tracker'
 import { collect, describe, refreshBranch } from './collect'
+import { refreshAgents } from './agents'
 import { refreshGithub } from './github'
 import { keepPluginHooks, mergeLayers } from './logic'
 import { loadOff } from './state'
@@ -28,6 +29,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks and Pull requests tabs)' })
     await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
     await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })
+    await $.command.register({ name: 'agents-panel', description: "Show this session's subagents and teammates" })
     await $.command.register({ name: 'issues-panel', description: 'Show open GitHub issues assigned to you' })
     const stored = await loadOff($)
     await update($, off, () => stored)
@@ -41,6 +43,7 @@ export const register: Register = on => {
     } catch (err) {
       $.ui.log(`cmd-deck: descriptions failed: ${String(err)}`)
     }
+    await refreshAgents($)
     void $.ui.open({ id: PANE, title: TITLE })
     // gh calls stay off the start path; with a PR ready to merge, the pane starts on the PR tab.
     $.clock.after(2_000, async () => {
@@ -61,6 +64,21 @@ export const register: Register = on => {
   on('command.run', { command: 'hooks-panel' }, async $ => showPane($, 'hooks'))
   on('command.run', { command: 'prs-panel' }, async $ => showPane($, 'prs'))
   on('command.run', { command: 'issues-panel' }, async $ => showPane($, 'issues'))
+  on('command.run', { command: 'agents-panel' }, async $ => {
+    await refreshAgents($)
+    return showPane($, 'agents')
+  })
+
+  on('agent.spawn', async ($, e, next) => {
+    const out = await next(e)
+    await refreshAgents($)
+    return out
+  })
+  on('turn.complete', async ($, e, next) => {
+    const out = await next(e)
+    await refreshAgents($)
+    return out
+  })
 
   on('session.measure', async ($, e, next) => {
     await update($, usage, () => ({
