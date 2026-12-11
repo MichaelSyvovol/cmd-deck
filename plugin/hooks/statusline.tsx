@@ -1,7 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { On } from 'claude-code'
 
-import { branchUrl } from './logic'
+import { ensureStarted } from './register'
 
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
 const usage = atom({ plugin: 'cmd-deck', key: 'usage' } as const, { limits: [] }, { shape: 'usage-1' })
@@ -14,39 +14,25 @@ const bar = (pct: number, cells: number) => {
   return '▰'.repeat(full) + '▱'.repeat(cells - full)
 }
 
-const shortPath = (cwd: string) => {
-  const parts = cwd.split(/[\\/]+/).filter(Boolean)
-  const sep = cwd.includes('\\') ? '\\' : '/'
-  return parts.slice(-2).join(sep)
-}
-
 // SGR codes come through from statusline.py; strip them to read its first segment (the model).
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '')
 
 export const registerStatusLine = (on: On) => {
-  // The status line takes no Buttons, only Links: the branch links to GitHub, the pane chips live in the band.
+  // Numbers only: the status line takes no Buttons, so everything clickable lives in the band.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (e.props.isManaged) return next(e)
-    const { Box, Text, Link } = $.ui.resolve(e)
+    const { Text } = $.ui.resolve(e)
     const u = await read($, usage)
-    const v = await read($, view)
+    ensureStarted($, (await read($, view)).cwd)
     const model = plain(e.props.text ?? '').split(' · ')[0]?.trim() || 'Claude'
     const wide = e.props.columns >= 110
-    const sep = <Text dimColor> │ </Text>
 
-    const parts = [
-      <Text color="magenta" bold>◆ {model}</Text>,
-      <Text color="cyan">{shortPath(v.cwd)}</Text>,
-    ]
-    if (v.branch) {
-      const href = branchUrl(v.remote, v.branch)
-      parts.push(href ? <Link href={href} label={` ${v.branch} ↗`} /> : <Text color="blue"> {v.branch}</Text>)
-    }
+    const parts = [<Text color="magenta" bold>◆ {model}</Text>]
     if (u.ctx !== undefined) {
       parts.push(
         <Text>
           <Text dimColor>ctx </Text>
-          <Text color={color(u.ctx)}>{bar(u.ctx, wide ? 10 : 5)} {Math.round(u.ctx)}%</Text>
+          <Text color={color(u.ctx)}>{wide ? bar(u.ctx, 10) + ' ' : ''}{Math.round(u.ctx)}%</Text>
         </Text>,
       )
     }
@@ -61,10 +47,7 @@ export const registerStatusLine = (on: On) => {
       )
     }
 
-    return (
-      <Box flexDirection="row">
-        {parts.flatMap((p, i) => (i === 0 ? [p] : [sep, p]))}
-      </Box>
-    )
+    // One Text, not a row of Boxes: a narrow terminal cuts the line instead of wrapping it.
+    return <Text>{parts.flatMap((p, i) => (i === 0 ? [p] : [<Text dimColor> │ </Text>, p]))}</Text>
   })
 }

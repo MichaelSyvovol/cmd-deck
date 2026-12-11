@@ -1,7 +1,5 @@
 import { expect, test } from 'claude-code/testing'
 
-import { branchUrl } from '../hooks/logic'
-
 const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
 const prReply = JSON.stringify({
   data: { issues: { issueCount: 0, nodes: [] }, prs: { nodes: [{
@@ -31,13 +29,6 @@ const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, ope
   on('ui.toast', () => ({ value: undefined }))
   on('clock.now', () => ({ value: 0 }))
 }
-
-test('branchUrl links GitHub remotes in https and ssh form, nothing else', () => {
-  expect(branchUrl('https://github.com/octo/app.git', 'feat/x')).toBe('https://github.com/octo/app/tree/feat/x')
-  expect(branchUrl('git@github.com:octo/app.git', 'fix#1')).toBe('https://github.com/octo/app/tree/fix%231')
-  expect(branchUrl('https://gitlab.com/octo/app.git', 'main')).toBeUndefined()
-  expect(branchUrl(undefined, 'main')).toBeUndefined()
-})
 
 test('the tab bar switches the pane between hooks and pull requests', async ($, on) => {
   engine(on)

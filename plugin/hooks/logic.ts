@@ -122,12 +122,8 @@ export const repoOf = (remote: string | undefined) => {
   return m ? `${m[1]}/${m[2]}` : undefined
 }
 
-// The branch's page on GitHub, from the remote URL.
-export const branchUrl = (remote: string | undefined, branch: string | undefined) => {
-  const repo = repoOf(remote)
-  if (!repo || !branch) return undefined
-  return `https://github.com/${repo}/tree/${branch.split('/').map(encodeURIComponent).join('/')}`
-}
+// `gh browse` opens the repo (or one branch) in the browser; the terminal can't draw OSC 8 links, so a Button runs this.
+export const browseArgv = (repo: string, branch?: string) => ['gh', 'browse', '-R', repo, ...(branch ? ['-b', branch] : [])]
 
 // FNV-1a: a cheap fingerprint to notice that a hook's command or script changed.
 export const hash = (text: string) => {

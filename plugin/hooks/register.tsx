@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Tab } from '../types'
 
@@ -24,33 +24,48 @@ const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { s
 const TITLE = 'cmd-deck'
 const PR_POLL_MS = 5 * 60_000
 
+// shortcut: module flag resets on reload, which is when a re-run is wanted
+let started = false
+
+// A mod loaded by /reload-plugins never sees session.start; the first render without a folder runs it.
+export function ensureStarted($: EngineInterface, cwd: string) {
+  if (cwd !== '' || started) return
+  started = true
+  void $.clock.after(0, async () => start($, await $.session.cwd()))
+}
+
+export async function start($: EngineInterface, cwd: string) {
+  started = true
+  await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks and Pull requests tabs)' })
+  await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
+  await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })
+  await $.command.register({ name: 'agents-panel', description: "Show this session's subagents and teammates" })
+  await $.command.register({ name: 'issues-panel', description: 'Show open GitHub issues assigned to you' })
+  const stored = await loadOff($)
+  await update($, off, () => stored)
+  await update($, view, v => ({ ...v, cwd }))
+  await refreshBranch($, cwd)
+  await collect($, cwd)
+  try {
+    await describe($, false)
+    // The weekly check runs off the start path so the session isn't held up.
+    $.clock.after(10_000, () => describe($, true))
+  } catch (err) {
+    $.ui.log(`cmd-deck: descriptions failed: ${String(err)}`)
+  }
+  await refreshAgents($)
+  void $.ui.open({ id: PANE, title: TITLE })
+  // gh calls stay off the start path; with a PR ready to merge, the pane starts on the PR tab.
+  $.clock.after(2_000, async () => {
+    await refreshGithub($)
+    if ((await read($, prs)).some(p => p.isReady)) await update($, tab, () => 'prs')
+  })
+  $.clock.every(PR_POLL_MS, () => void refreshGithub($))
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks and Pull requests tabs)' })
-    await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
-    await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })
-    await $.command.register({ name: 'agents-panel', description: "Show this session's subagents and teammates" })
-    await $.command.register({ name: 'issues-panel', description: 'Show open GitHub issues assigned to you' })
-    const stored = await loadOff($)
-    await update($, off, () => stored)
-    await update($, view, v => ({ ...v, cwd: e.cwd }))
-    await refreshBranch($, e.cwd)
-    await collect($, e.cwd)
-    try {
-      await describe($, false)
-      // The weekly check runs off the start path so the session isn't held up.
-      $.clock.after(10_000, () => describe($, true))
-    } catch (err) {
-      $.ui.log(`cmd-deck: descriptions failed: ${String(err)}`)
-    }
-    await refreshAgents($)
-    void $.ui.open({ id: PANE, title: TITLE })
-    // gh calls stay off the start path; with a PR ready to merge, the pane starts on the PR tab.
-    $.clock.after(2_000, async () => {
-      await refreshGithub($)
-      if ((await read($, prs)).some(p => p.isReady)) await update($, tab, () => 'prs')
-    })
-    $.clock.every(PR_POLL_MS, () => void refreshGithub($))
+    await start($, e.cwd)
     return next(e)
   })
 

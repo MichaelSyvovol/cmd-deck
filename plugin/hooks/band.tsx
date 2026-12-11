@@ -1,9 +1,11 @@
 import { atom, read } from 'claude-code'
-import type { On } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 import type { AgentRow, Issue, TestRun } from '../types'
 import { activeCount } from './agents'
+import { browseArgv, repoOf } from './logic'
 import { showPane } from './pane'
+import { ensureStarted } from './register'
 import { hookCount } from './tabs/hooks'
 import { chipOf } from './tests-run'
 
@@ -15,7 +17,17 @@ const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[
 const agents = atom({ plugin: 'cmd-deck', key: 'agents' } as const, [] as AgentRow[], { shape: 'agents-1' })
 const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
 const testRun = atom({ plugin: 'cmd-deck', key: 'testRun' } as const, null as TestRun | null, { shape: 'testrun-1' })
+const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
 const tick = atom({ plugin: 'cmd-deck', key: 'tick' } as const, 0, { shape: 'tick-1' })
+
+async function browse($: EngineInterface, repo: string, branch?: string) {
+  try {
+    const r = await $.process.run(browseArgv(repo, branch), { timeoutMs: 15_000 })
+    if (r.exitCode !== 0) await $.ui.toast(`Couldn't open GitHub: ${r.stderr.split('\n')[0]}`)
+  } catch (err) {
+    await $.ui.toast(`Couldn't open GitHub: ${String(err).split('\n')[0]}`)
+  }
+}
 
 export const registerBand = (on: On) => {
   // One row above the prompt: clickable chips that open the pane on a tab. No hotkeys here:
@@ -27,15 +39,39 @@ export const registerBand = (on: On) => {
     const meta = await read($, prMeta)
     const open = await read($, issues)
     const run = await read($, testRun)
+    const where = await read($, view)
+    ensureStarted($, where.cwd)
     const busy = activeCount(await read($, agents))
     await read($, tick) // read so the running chip redraws each second
-    if (rows.length === 0 && meta.at === undefined && !meta.error && !run && busy === 0) return next(e)
+    if (where.cwd === '' && rows.length === 0 && meta.at === undefined && !meta.error && !run && busy === 0) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const ready = list.filter(p => p.isReady).length
     const chip = run ? chipOf(run, await $.clock.now()) : { text: '' }
     const count = hookCount(rows, await read($, off))
+    const repo = repoOf(where.remote)
     return (
-      <Box flexDirection="row">
+      <Box flexDirection="column">
+        {where.cwd !== '' && (
+          <Box flexDirection="row">
+            <Button key="place:deck" label="Open the cmd-deck pane" plain onPress={() => showPane($)}>
+              <Text color="magenta">▤ deck</Text>
+            </Button>
+            {where.branch && repo && <Text dimColor>   </Text>}
+            {where.branch && repo && (
+              <Button key="place:branch" label={`Open branch ${where.branch} on GitHub`} plain onPress={() => browse($, repo, where.branch)}>
+                <Text color="blue">⎇ {where.branch} ↗</Text>
+              </Button>
+            )}
+            {where.branch && !repo && <Text dimColor>   ⎇ {where.branch}</Text>}
+            {repo && <Text dimColor>   </Text>}
+            {repo && (
+              <Button key="place:repo" label={`Open ${repo} on GitHub`} plain onPress={() => browse($, repo)}>
+                <Text color="cyan">⌂ {repo} ↗</Text>
+              </Button>
+            )}
+          </Box>
+        )}
+        <Box flexDirection="row">
         <Button key="open:hooks" label={`Open hooks tab, ${count.on} of ${count.total} on`} plain onPress={() => showPane($, 'hooks')}>
           <Text color={count.isAnyOff ? 'yellow' : 'green'}>● hooks {count.on}/{count.total}</Text>
         </Button>
@@ -59,6 +95,7 @@ export const registerBand = (on: On) => {
         )}
         {run && <Text dimColor>   </Text>}
         {run && <Text color={chip.color} dimColor={chip.dim}>{chip.text}</Text>}
+        </Box>
       </Box>
     )
   })
