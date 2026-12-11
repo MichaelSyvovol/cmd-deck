@@ -11,6 +11,8 @@ const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { s
 
 // shortcut: the interval handle lives in module memory, so a mod reload drops a run in flight; upgrade if reloads during test runs prove common.
 let timer: { cancel: () => void } | undefined
+// Overlapping runs: only the newest run owns the timer and the chip.
+let current = 0
 
 type Out = { stdout?: string; stderr?: string; interrupted?: boolean; backgroundTaskId?: string }
 
@@ -18,6 +20,7 @@ type Out = { stdout?: string; stderr?: string; interrupted?: boolean; background
 async function track($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   const label = detectTest(String(e.command ?? ''))
   if (!label) return next(e)
+  const id = ++current
   const before = await read($, testRun)
   const { cwd } = await read($, view)
   const root = (cwd ? (await $.vcs.detect({ path: cwd }))?.root : undefined) ?? cwd
@@ -29,12 +32,25 @@ async function track($: EngineInterface, e: any, next: (e: any) => Promise<any>)
   timer?.cancel()
   timer = $.clock.every(1000, () => void update($, tick, n => n + 1))
 
-  const r = await next(e)
+  let r
+  try {
+    r = await next(e)
+  } catch (err) {
+    if (id === current) {
+      timer?.cancel()
+      timer = undefined
+      const endedAt = await $.clock.now()
+      await update($, testRun, () => ({ label, startedAt, endedAt, outcome: 'unknown' as const }))
+    }
+    throw err
+  }
 
-  timer?.cancel()
-  timer = undefined
+  if (id === current) {
+    timer?.cancel()
+    timer = undefined
+  }
   if ('deny' in r && r.deny !== undefined) {
-    await update($, testRun, () => before)
+    if (id === current) await update($, testRun, () => before)
     return r
   }
   const endedAt = await $.clock.now()
@@ -43,7 +59,7 @@ async function track($: EngineInterface, e: any, next: (e: any) => Promise<any>)
   if (out.backgroundTaskId) run = { label, startedAt, endedAt, outcome: 'background' }
   else if (out.interrupted) run = { label, startedAt, endedAt, outcome: 'interrupted' }
   else run = { label, startedAt, endedAt, ...parseOutcome(label, `${out.stdout ?? ''}\n${out.stderr ?? ''}`, Boolean((r as { isError?: boolean }).isError)) }
-  await update($, testRun, () => run)
+  if (id === current) await update($, testRun, () => run)
   if (run.outcome !== 'background' && run.outcome !== 'interrupted') await $.store.set(key, [...past, endedAt - startedAt].slice(-5))
   return r
 }

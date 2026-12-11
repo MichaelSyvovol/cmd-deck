@@ -17,22 +17,36 @@ export function detectTest(command: string): string | undefined {
   return undefined
 }
 
-const count = (text: string, re: RegExp) => Number(re.exec(text)?.[1] ?? 0)
+// The last line that carries counts is the summary, so a rerun's result wins over an earlier one.
+function lastCounts(output: string, line: RegExp): { failed: number; passed: number } | undefined {
+  for (const l of output.split('\n').reverse()) {
+    if (!line.test(l)) continue
+    const failed = Number(/(\d+) failed/.exec(l)?.[1] ?? 0)
+    const passed = Number(/(\d+) passed/.exec(l)?.[1] ?? 0)
+    if (failed || passed) return { failed, passed }
+  }
+  return undefined
+}
+
+function lastNumber(output: string, re: RegExp): number {
+  return Number([...output.matchAll(re)].at(-1)?.[1] ?? 0)
+}
 
 export function parseOutcome(label: string, output: string, isError: boolean): { outcome: TestRun['outcome']; summary?: string } {
-  if (label === 'pytest') {
-    const failed = count(output, /(\d+) failed/)
-    if (failed) return { outcome: 'failed', summary: `${failed} failed` }
-    const passed = count(output, /(\d+) passed/)
-    if (passed && !isError) return { outcome: 'passed', summary: `${passed} passed` }
+  if (label === 'pytest' || label === 'npm test') {
+    const c = lastCounts(output, label === 'pytest' ? /\d+ (failed|passed)/ : /Tests:? .*\d+ (failed|passed)/)
+    if (c?.failed) return { outcome: 'failed', summary: `${c.failed} failed` }
+    if (c && !isError) return { outcome: 'passed', summary: `${c.passed} passed` }
   } else if (label === 'plugin test') {
-    const failed = count(output, /(\d+) fail\b/)
+    const failed = lastNumber(output, /(\d+) fail\b/g)
     if (failed) return { outcome: 'failed', summary: `${failed} failed` }
-    const passed = count(output, /(\d+) pass\b/)
+    const passed = lastNumber(output, /(\d+) pass\b/g)
     if (passed && !isError) return { outcome: 'passed', summary: `${passed} passed` }
   } else if (label === 'linux gate') {
-    if (/Linux tests FAILED/.test(output)) return { outcome: 'failed', summary: 'failed' }
-    if (/Linux tests PASSED/.test(output)) return { outcome: 'passed', summary: 'passed' }
+    const failed = output.lastIndexOf('Linux tests FAILED')
+    const passed = output.lastIndexOf('Linux tests PASSED')
+    if (failed > passed) return { outcome: 'failed', summary: 'failed' }
+    if (passed >= 0) return { outcome: 'passed', summary: 'passed' }
   }
   return { outcome: isError ? 'failed' : 'unknown' }
 }

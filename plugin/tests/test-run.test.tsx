@@ -21,6 +21,10 @@ test('parseOutcome reads each tool summary', () => {
   expect(parseOutcome('plugin test', ' 18 pass\n 1 fail', true)).toEqual({ outcome: 'failed', summary: '1 failed' })
   expect(parseOutcome('linux gate', 'Linux tests PASSED for tree abc', false)).toEqual({ outcome: 'passed', summary: 'passed' })
   expect(parseOutcome('linux gate', 'Linux tests FAILED (exit 1) for tree abc', true)).toEqual({ outcome: 'failed', summary: 'failed' })
+  expect(parseOutcome('npm test', ' Test Files  1 failed | 1 passed (2)\n      Tests  1 failed | 9 passed (10)', true)).toEqual({ outcome: 'failed', summary: '1 failed' })
+  expect(parseOutcome('npm test', 'Tests:       12 passed, 12 total', false)).toEqual({ outcome: 'passed', summary: '12 passed' })
+  expect(parseOutcome('pytest', '=== 1 failed in 1s ===\nrerun\n=== 5 passed in 2s ===', false)).toEqual({ outcome: 'passed', summary: '5 passed' })
+  expect(parseOutcome('linux gate', 'Linux tests FAILED (exit 1)\nLinux tests PASSED for tree abc', false)).toEqual({ outcome: 'passed', summary: 'passed' })
   expect(parseOutcome('npm test', 'whatever', true).outcome).toBe('failed')
   expect(parseOutcome('npm test', 'whatever', false).outcome).toBe('unknown')
 })
@@ -32,7 +36,7 @@ test('median and bar', () => {
   expect(bar(90_000, 40_000, 8)).toBe('▰▰▰▰▰▰▰▱')
 })
 
-const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, answer: unknown, clock: { now: number }, root: string | null = '/r/app') => {
+const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, answer: unknown | ((e: { command: string }) => unknown), clock: { now: number }, root: string | null = '/r/app') => {
   const kv = new Map<string, unknown>()
   on('vcs.detect', () => (root ? { vcs: 'git', root, mainRoot: null, branch: null, revision: null, defaultBranch: null, remote: null } : null))
   on('clock.after', () => ({ value: {} }) as never)
@@ -46,9 +50,9 @@ const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, ans
     kv.set(e.key, e.value)
     return { value: undefined }
   })
-  on('tool.call', () => {
+  on('tool.call', (_: unknown, e: unknown) => {
     clock.now = 38_000
-    return answer
+    return typeof answer === 'function' ? answer(e) : answer
   })
   return kv
 }
@@ -114,4 +118,39 @@ test('outside a git repo the estimate keys on the cwd', async ($, on) => {
   await start($, '/work/solo')
   await $.tool.call({ tool: 'Bash', command: 'pytest -q' } as never)
   expect([...kv.keys()].some(k => k.startsWith('est:/work/solo|'))).toBe(true)
+})
+
+test('a throw inside the call leaves no running chip', async ($, on) => {
+  engine(on, () => {
+    throw new Error('boom')
+  }, { now: 0 })
+  await start($, '/r/app')
+  await $.tool.call({ tool: 'Bash', command: 'pytest -q' } as never).catch(() => undefined)
+  expect(await chip($, /⧗ pytest/)).toBeFalsy()
+  expect(await chip($, /• pytest done/)).toBeTruthy()
+})
+
+test('overlapping runs: an older run ending later does not overwrite the newer chip', async ($, on) => {
+  const gates = new Map<string, () => void>()
+  const out = { result: { stdout: ' 1 pass\n 0 fail', stderr: '', interrupted: false } }
+  engine(on, (e: { command: string }) => new Promise(done => gates.set(e.command, () => done(out))), { now: 0 })
+  await start($, '/r/app')
+  const until = async (cmd: string) => {
+    for (let i = 0; i < 5000 && !gates.has(cmd); i++) await Promise.resolve()
+    expect(gates.has(cmd)).toBe(true)
+  }
+  const drive = async () => {
+    await until('pytest -q')
+    await until('claude plugin test plugin')
+    // The newer run ends first; the older one must not overwrite its chip.
+    gates.get('claude plugin test plugin')?.()
+    for (let i = 0; i < 200; i++) await Promise.resolve()
+    gates.get('pytest -q')?.()
+  }
+  await Promise.all([
+    $.tool.call({ tool: 'Bash', command: 'pytest -q' } as never),
+    $.tool.call({ tool: 'Bash', command: 'claude plugin test plugin' } as never),
+    drive(),
+  ])
+  expect(await chip($, /plugin test 1 passed/)).toBeTruthy()
 })
