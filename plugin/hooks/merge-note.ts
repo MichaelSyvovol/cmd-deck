@@ -16,5 +16,7 @@ export const vanished = (before: Pr[], after: Pr[]) => before.filter(p => !after
 export async function announceMerged($: EngineInterface, pr: Pr, where: 'pane' | 'github', consent?: string) {
   if ((await read($, announced)).includes(pr.id)) return
   await update($, announced, ids => [...ids, pr.id])
-  $.prompt.submit(consent ? { text: mergedText(pr, where), consent } : { text: mergedText(pr, where) }).catch(() => {})
+  // A rejected submit must not leave the PR marked as sent.
+  $.prompt.submit(consent ? { text: mergedText(pr, where), consent } : { text: mergedText(pr, where) })
+    .catch(() => update($, announced, ids => ids.filter(id => id !== pr.id)))
 }

@@ -49,7 +49,7 @@ async function announceVanished($: EngineInterface, before: Pr[], after: Pr[]) {
     const here = repoOf((await read($, view)).remote)
     for (const pr of vanished(before, after).filter(p => p.repo === here)) {
       const r = await $.process.run(['gh', 'pr', 'view', String(pr.number), '-R', pr.repo, '--json', 'state'])
-      if (r.exitCode === 0 && JSON.parse(r.stdout).state === 'MERGED') await announceMerged($, pr, 'github')
+      if (r.exitCode === 0 && JSON.parse(r.stdout).state === 'MERGED') $.clock.after(0, () => announceMerged($, pr, 'github')) // outside a command.run hook, which would reject the submit
     }
   } catch {}
 }

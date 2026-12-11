@@ -141,3 +141,17 @@ test('a merged PR of another repo sends nothing', async ($, on) => {
 test('a closed PR of this repo sends nothing', async ($, on) => {
   expect(await vanishes($, on, [node(2)], 'octo/app#2', 'CLOSED')).toHaveLength(0)
 })
+
+test('a merge seen by a /prs-panel refresh is still announced', async ($, on) => {
+  const search = { json: reply(node(7)) }
+  const sent = engine(on, search)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await showList($, listed('octo/app#7'))
+  search.json = reply()
+  await $.command.run({ command: 'prs-panel', args: '' } as never)
+  await waitFor(ui, EMPTY)
+  await ui.drawn()
+
+  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: add thing" was merged on GitHub.'])
+  await ui.unmount()
+})
