@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { ghQueryArgv, parseGithub } from '../hooks/gh-query'
+import { GH_QUERY, failingRunIds, ghQueryArgv, notesArgv, parseGithub, parseNotes } from '../hooks/gh-query'
 import { groupByStatus, parseIssueNodes } from '../hooks/issues'
 import { checksBadge, failedChecks, isReady, notRunChecks } from '../hooks/prs'
 
@@ -90,6 +90,42 @@ test('parseGithub wires ready and failed checks from a raw node', () => {
   expect(parse(raw('FAILURE', [{ __typename: 'CheckRun', name: 'test (ubuntu)', conclusion: 'FAILURE' }], false)))
     .toMatchObject({ isReady: false, failed: ['test (ubuntu)'] })
   expect(parse(raw('SUCCESS', [], true))).toMatchObject({ isReady: true, failed: [] })
+})
+
+const redRaw = (contexts: unknown[]) => JSON.stringify({ data: { prs: { nodes: [{
+  number: 7, title: 't', url: 'u', isDraft: false, mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', reviewDecision: null,
+  author: { login: 'octo' }, repository: { nameWithOwner: 'octo/app', squashMergeAllowed: true },
+  commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE', contexts: { nodes: contexts } } } }] },
+  reviewThreads: { nodes: [] },
+}] }, issues: { issueCount: 0, nodes: [] } } })
+
+test('the main query leaves annotations to a second, small query', () => {
+  expect(GH_QUERY).not.toContain('annotations')
+  expect(GH_QUERY).toContain('CheckRun{id name conclusion}')
+})
+
+test('failingRunIds lists only failing check runs', () => {
+  const raw = redRaw([
+    { __typename: 'CheckRun', id: 'CR_1', name: 'test', conclusion: 'FAILURE' },
+    { __typename: 'CheckRun', id: 'CR_2', name: 'lint', conclusion: 'SUCCESS' },
+  ])
+  expect(failingRunIds(raw)).toEqual(['CR_1'])
+})
+
+test('notesArgv sends each id as ids[]', () => {
+  expect(notesArgv(['A', 'B']).slice(-4)).toEqual(['-f', 'ids[]=A', '-f', 'ids[]=B'])
+})
+
+test('parseNotes maps a run id to its first annotation message', () => {
+  const json = JSON.stringify({ data: { nodes: [{ id: 'CR_1', annotations: { nodes: [{ message: 'm' }] } }, { id: 'CR_2', annotations: { nodes: [] } }, null] } })
+  expect(parseNotes(json)).toEqual({ CR_1: 'm' })
+})
+
+test('a note on a failing run moves it from failed to not run', () => {
+  const raw = redRaw([{ __typename: 'CheckRun', id: 'CR_1', name: 'test', conclusion: 'FAILURE' }])
+  expect(parseGithub(raw).prs[0]).toMatchObject({ failed: ['test'], notRun: [] })
+  const notes = { CR_1: 'The job was not started because recent account payments have failed' }
+  expect(parseGithub(raw, notes).prs[0]).toMatchObject({ failed: [], notRun: ['test'] })
 })
 
 test('ghQueryArgv sends both searches as variables', () => {

@@ -11,7 +11,7 @@ test('the reload start and session.start run the start path once', async ($, on:
     return { value: { command: e.name } }
   })
   on('clock.every', (_: any, e: any) => {
-    if (e.ms !== 300_000) return { value: {} }
+    if (e.ms !== 60_000) return { value: {} }
     polls += 1
     // Never resolves: a resolved dispatch makes the kit fire the callback again, which would inflate the count.
     return new Promise(() => {})

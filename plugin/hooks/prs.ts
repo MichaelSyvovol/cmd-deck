@@ -23,7 +23,7 @@ const methodOf = (repo: Node['repository']): MergeMethod => {
 const FAILING_RUN = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED']
 
 type Ctx = {
-  __typename?: string; name?: string; conclusion?: string; context?: string; state?: string
+  __typename?: string; id?: string; name?: string; conclusion?: string; context?: string; state?: string
   annotations?: { nodes?: { message?: string }[] }
 }
 
@@ -49,7 +49,11 @@ export const isReady = (pr: Omit<Pr, 'isReady'>, unresolvedThreads: number, merg
   !pr.isDraft && mergeable === 'MERGEABLE' && (pr.checks === 'SUCCESS' || pr.checks === 'NONE')
   && pr.review !== 'CHANGES_REQUESTED' && pr.review !== 'REVIEW_REQUIRED' && unresolvedThreads === 0
 
-export const parsePrNodes = (nodes: unknown[]): Pr[] =>
+// A run with a note is read as if the main query had fetched its annotation.
+const withNotes = (contexts: unknown[], notes: Record<string, string>) =>
+  (contexts as Ctx[]).map(c => (c?.id && notes[c.id] ? { ...c, annotations: { nodes: [{ message: notes[c.id] }] } } : c))
+
+export const parsePrNodes = (nodes: unknown[], notes: Record<string, string> = {}): Pr[] =>
   (nodes as Node[])
     .filter(n => typeof n?.number === 'number' && n.repository?.nameWithOwner)
     .map(n => {
@@ -68,8 +72,8 @@ export const parsePrNodes = (nodes: unknown[]): Pr[] =>
         // GitHub enforces protections itself; this only hides the button where a merge cannot work.
         canMerge: !n.isDraft && n.mergeable !== 'CONFLICTING',
         method: methodOf(n.repository),
-        failed: failedChecks(rollup?.contexts?.nodes ?? []),
-        notRun: notRunChecks(rollup?.contexts?.nodes ?? []),
+        failed: failedChecks(withNotes(rollup?.contexts?.nodes ?? [], notes)),
+        notRun: notRunChecks(withNotes(rollup?.contexts?.nodes ?? [], notes)),
       }
       const open = (n.reviewThreads?.nodes ?? []).filter(t => t?.isResolved === false).length
       return { ...pr, isReady: isReady(pr, open, n.mergeable ?? '') }
