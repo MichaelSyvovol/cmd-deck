@@ -12,6 +12,7 @@ import { refreshAgents } from './agents'
 import { refreshGithub } from './github'
 import { keepPluginHooks, mergeLayers } from './logic'
 import { loadOff } from './state'
+import { dictationKey, loadDictation, toggleDictation } from './dictation'
 
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
 const focus = atom({ plugin: 'cmd-deck', key: 'focus' } as const, '', { shape: 'focus-1' })
@@ -60,6 +61,7 @@ async function run($: EngineInterface, cwd: string) {
   await update($, off, () => stored)
   await update($, view, v => ({ ...v, cwd }))
   await refreshBranch($, cwd)
+  await loadDictation($)
   await collect($, cwd)
   try {
     await describe($, false)
@@ -89,6 +91,8 @@ export const register: Register = on => {
     if (el) await update($, focus, () => el)
     return next(e)
   })
+
+  on('ui.key', { component: 'Prompt' }, async ($, e, next) => dictationKey(() => toggleDictation($), e, next))
 
   on('command.run', { command: 'panels' }, async $ => showPane($))
   on('command.run', { command: 'hooks-panel' }, async $ => showPane($, 'hooks'))

@@ -75,6 +75,7 @@ declare module 'claude-code' {
       tab: Shaped<Tab>
       testRun: Shaped<TestRun | null>
       tick: Shaped<number>
+      dictation: Shaped<'' | 'uk' | 'en'>
     }
   }
 }
