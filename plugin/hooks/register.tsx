@@ -23,7 +23,7 @@ const usage = atom({ plugin: 'cmd-deck', key: 'usage' } as const, { limits: [] }
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
 
 const TITLE = 'cmd-deck'
-const PR_POLL_MS = 5 * 60_000
+const PR_POLL_MS = 60_000
 
 // shortcut: module state resets on reload, which is when a re-run is wanted
 let started = false
