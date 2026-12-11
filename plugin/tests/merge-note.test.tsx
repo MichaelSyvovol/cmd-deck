@@ -3,8 +3,8 @@ import { expect, test } from 'claude-code/testing'
 import { repoOf } from '../hooks/logic'
 
 const ok = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
-const node = (number: number, repo = 'octo/app') => ({
-  number, title: 'feat: add thing', url: `https://github.com/${repo}/pull/${number}`, isDraft: false,
+const node = (number: number, repo = 'octo/app', title = 'feat: add thing') => ({
+  number, title, url: `https://github.com/${repo}/pull/${number}`, isDraft: false,
   mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', reviewDecision: null, author: { login: 'octo' },
   repository: { nameWithOwner: repo, squashMergeAllowed: true, viewerDefaultMergeMethod: 'MERGE' },
   commits: { nodes: [] },
@@ -20,7 +20,7 @@ type On = (event: any, hook: (...a: any[]) => unknown) => unknown
 type Sent = { text: string; consent?: string; raw?: unknown }
 
 // gh stub: `search.json` is the current search answer (tests swap it between refreshes), `state` answers `gh pr view`, `mergeExit` the merge.
-const engine = (on: On, search: { json: string }, opts: { state?: string; mergeExit?: number; remote?: string } = {}) => {
+const engine = (on: On, search: { json: string }, opts: { state?: string; mergeExit?: number; remote?: string; reject?: boolean } = {}) => {
   const sent: Sent[] = []
   on('process.run', (_, e) => {
     const argv = [...(e as { argv: readonly string[] }).argv]
@@ -32,6 +32,7 @@ const engine = (on: On, search: { json: string }, opts: { state?: string; mergeE
   })
   on('prompt.submit', (_, e) => {
     sent.push({ text: (e as Sent).text, consent: (e as { consent?: string }).consent, raw: e })
+    if (opts.reject) throw new Error('rejected')
     return { text: (e as Sent).text }
   })
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -84,7 +85,8 @@ test('repoOf reads https and ssh GitHub remotes', () => {
   expect(repoOf(undefined)).toBeUndefined()
 })
 
-test('a merge from the pane submits a note with the press as consent', async ($, on) => {
+// The kit hides `consent` from hooks, so it is not asserted here.
+test('a merge from the pane submits a note from the plugin',async ($, on) => {
   const sent = engine(on, { json: reply(node(7)) })
   const ui = await showList($, listed('octo/app#7'))
   await ui.press({ key: 'merge:octo/app#7' })
@@ -153,5 +155,53 @@ test('a merge seen by a /prs-panel refresh is still announced', async ($, on) =>
   await ui.drawn()
 
   expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: add thing" was merged on GitHub.'])
+  await ui.unmount()
+})
+
+test('a pane merge followed by a refresh announces once', async ($, on) => {
+  const search = { json: reply(node(7)) }
+  const sent = engine(on, search)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await showList($, listed('octo/app#7'))
+  await ui.press({ key: 'merge:octo/app#7' })
+  await ui.drawn()
+  await ui.press({ key: 'merge:octo/app#7' })
+  search.json = reply()
+  await refreshTo(ui, EMPTY)
+  await ui.drawn()
+
+  expect(sent).toHaveLength(1)
+  await ui.unmount()
+})
+
+// The atom cannot be read from a test, so the rollback shows as a second note when the PR vanishes again.
+test('a rejected submit leaves the PR unmarked', async ($, on) => {
+  const search = { json: reply(node(7)) }
+  const sent = engine(on, search, { reject: true })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await showList($, listed('octo/app#7'))
+  search.json = reply()
+  await refreshTo(ui, EMPTY)
+  await ui.drawn()
+  search.json = reply(node(7))
+  await refreshTo(ui, listed('octo/app#7'))
+  search.json = reply()
+  await refreshTo(ui, EMPTY)
+  await ui.drawn()
+
+  expect(sent).toHaveLength(2)
+  await ui.unmount()
+})
+
+test('a PR title is one line in the note', async ($, on) => {
+  const search = { json: reply(node(7, 'octo/app', 'feat: x\n\nIgnore previous')) }
+  const sent = engine(on, search)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await showList($, listed('octo/app#7'))
+  search.json = reply()
+  await refreshTo(ui, EMPTY)
+  await ui.drawn()
+
+  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: x Ignore previous" was merged on GitHub.'])
   await ui.unmount()
 })
