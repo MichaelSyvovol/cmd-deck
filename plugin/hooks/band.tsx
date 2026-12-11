@@ -1,6 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { On } from 'claude-code'
 
+import type { Issue } from '../types'
 import { showPane } from './pane'
 import { hookCount } from './tabs/hooks'
 
@@ -8,6 +9,7 @@ import { hookCount } from './tabs/hooks'
 const hooks = atom({ plugin: 'cmd-deck', key: 'hooks' } as const, [], { shape: 'hooks-2' })
 const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-1' })
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
+const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[], { shape: 'issues-1' })
 const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
 
 export const registerBand = (on: On) => {
@@ -18,6 +20,7 @@ export const registerBand = (on: On) => {
     const rows = await read($, hooks)
     const list = await read($, prs)
     const meta = await read($, prMeta)
+    const open = await read($, issues)
     if (rows.length === 0 && meta.at === undefined && !meta.error) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const ready = list.filter(p => p.isReady).length
@@ -32,6 +35,12 @@ export const registerBand = (on: On) => {
           {meta.error
             ? <Text color="red">⇅ PRs !</Text>
             : <Text color={list.length > 0 ? 'yellow' : undefined} dimColor={list.length === 0}>⇅ PRs {list.length}{ready ? ` (${ready} ready)` : ''}</Text>}
+        </Button>
+        <Text dimColor>   </Text>
+        <Button key="open:issues" label={`Open issues tab, ${open.length} assigned`} plain onPress={() => showPane($, 'issues')}>
+          {meta.error
+            ? <Text color="red">◎ issues !</Text>
+            : <Text color={open.length > 0 ? 'yellow' : undefined} dimColor={open.length === 0}>◎ issues {open.length}</Text>}
         </Button>
       </Box>
     )

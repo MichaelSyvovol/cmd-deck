@@ -19,7 +19,7 @@ export type Usage = {
 
 export type View = { cwd: string; branch?: string; remote?: string }
 
-export type Tab = 'hooks' | 'prs'
+export type Tab = 'hooks' | 'prs' | 'issues'
 
 export type MergeMethod = 'squash' | 'merge' | 'rebase'
 

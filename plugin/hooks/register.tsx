@@ -27,6 +27,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'panels', description: 'Open the cmd-deck pane (Hooks and Pull requests tabs)' })
     await $.command.register({ name: 'hooks-panel', description: 'Show every hook of this session with on/off switches' })
     await $.command.register({ name: 'prs-panel', description: 'Show open pull requests in your GitHub repos, with merge buttons' })
+    await $.command.register({ name: 'issues-panel', description: 'Show open GitHub issues assigned to you' })
     const stored = await loadOff($)
     await update($, off, () => stored)
     await update($, view, v => ({ ...v, cwd: e.cwd }))
@@ -58,6 +59,7 @@ export const register: Register = on => {
   on('command.run', { command: 'panels' }, async $ => showPane($))
   on('command.run', { command: 'hooks-panel' }, async $ => showPane($, 'hooks'))
   on('command.run', { command: 'prs-panel' }, async $ => showPane($, 'prs'))
+  on('command.run', { command: 'issues-panel' }, async $ => showPane($, 'issues'))
 
   on('session.measure', async ($, e, next) => {
     await update($, usage, () => ({

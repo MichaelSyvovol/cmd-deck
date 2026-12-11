@@ -5,6 +5,7 @@ import { refreshGithub } from './github'
 import type { Tab } from '../types'
 import { hooksBody, hooksLabel } from './tabs/hooks'
 import type { Els } from './tabs/hooks'
+import { issuesBody, issuesLabel } from './tabs/issues'
 import { prsBody, prsLabel } from './tabs/prs'
 
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
@@ -21,13 +22,16 @@ export type TabSpec = { id: Tab; hotkey: string }
 export const TABS: TabSpec[] = [
   { id: 'hooks', hotkey: '1' },
   { id: 'prs', hotkey: '2' },
+  { id: 'issues', hotkey: '3' },
 ]
 
 function tabLabel($: EngineInterface, id: Tab) {
+  if (id === 'issues') return issuesLabel($)
   return id === 'prs' ? prsLabel($) : hooksLabel($)
 }
 
 function tabBody($: EngineInterface, id: Tab, els: Els, width: number) {
+  if (id === 'issues') return issuesBody($, els, width)
   return id === 'prs' ? prsBody($, els, width) : hooksBody($, els, width)
 }
 
@@ -47,8 +51,8 @@ export async function showPane($: EngineInterface, to?: Tab) {
   if (to) await update($, tab, () => to)
   const now = await read($, tab)
   // The pane opens first (it shows "Loading…"), then the list is fetched.
-  const out = await openPane($, now === 'prs' ? 'Pull requests' : 'Hooks')
-  if (to === 'prs') await refreshGithub($)
+  const out = await openPane($, now === 'prs' ? 'Pull requests' : now === 'issues' ? 'Issues' : 'Hooks')
+  if (to === 'prs' || to === 'issues') await refreshGithub($)
   return out
 }
 
