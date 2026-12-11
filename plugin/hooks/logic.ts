@@ -125,6 +125,9 @@ export const repoOf = (remote: string | undefined) => {
 // `gh browse` opens the repo (or one branch) in the browser; the terminal can't draw OSC 8 links, so a Button runs this.
 export const browseArgv = (repo: string, branch?: string) => ['gh', 'browse', '-R', repo, ...(branch ? ['-b', branch] : [])]
 
+// Opens the branch's pull request in the browser; gh exits non-zero when the branch has none.
+export const prWebArgv = (repo: string, branch: string) => ['gh', 'pr', 'view', branch, '-R', repo, '--web']
+
 // FNV-1a: a cheap fingerprint to notice that a hook's command or script changed.
 export const hash = (text: string) => {
   let h = 0x811c9dc5

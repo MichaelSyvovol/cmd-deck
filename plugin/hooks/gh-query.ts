@@ -12,7 +12,7 @@ export const GH_QUERY =
   'repository{nameWithOwner squashMergeAllowed viewerDefaultMergeMethod} ' +
   'reviewThreads(first: 50){nodes{isResolved}} ' +
   'commits(last:1){nodes{commit{statusCheckRollup{state contexts(first: 30){nodes{__typename ' +
-  '... on CheckRun{name conclusion} ... on StatusContext{context state}}}}}}}}}} ' +
+  '... on CheckRun{name conclusion annotations(first: 1){nodes{message}}} ... on StatusContext{context state}}}}}}}}}} ' +
   'issues:search(query:$issues,type:ISSUE,first:50){issueCount nodes{... on Issue{' +
   'number title url repository{nameWithOwner} labels(first: 5){nodes{name}} ' +
   'projectItems(first: 5){nodes{fieldValueByName(name: "Status"){... on ProjectV2ItemFieldSingleSelectValue{name}}}}}}}}'

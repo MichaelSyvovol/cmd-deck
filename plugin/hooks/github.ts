@@ -13,7 +13,7 @@ const armed = atom({ plugin: 'cmd-deck', key: 'armed' } as const, '', { shape: '
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
 const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[], { shape: 'issues-1' })
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
-const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-3' })
 
 // Reads open PRs through the gh CLI (its own login and token); returns how many are open, 0 on failure.
 export async function refreshGithub($: EngineInterface): Promise<number> {

@@ -3,7 +3,7 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { AgentRow, Issue, TestRun } from '../types'
 import { activeCount } from './agents'
-import { browseArgv, repoOf } from './logic'
+import { browseArgv, prWebArgv, repoOf } from './logic'
 import { showPane } from './pane'
 import { ensureStarted } from './register'
 import { hookCount } from './tabs/hooks'
@@ -15,7 +15,7 @@ const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
 const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[], { shape: 'issues-1' })
 const agents = atom({ plugin: 'cmd-deck', key: 'agents' } as const, [] as AgentRow[], { shape: 'agents-1' })
-const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-3' })
 const testRun = atom({ plugin: 'cmd-deck', key: 'testRun' } as const, null as TestRun | null, { shape: 'testrun-1' })
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
 const tick = atom({ plugin: 'cmd-deck', key: 'tick' } as const, 0, { shape: 'tick-1' })
@@ -27,6 +27,17 @@ async function browse($: EngineInterface, repo: string, branch?: string) {
   } catch (err) {
     await $.ui.toast(`Couldn't open GitHub: ${String(err).split('\n')[0]}`)
   }
+}
+
+// The branch's pull request, or the branch itself when it has none.
+async function openBranch($: EngineInterface, repo: string, branch: string) {
+  try {
+    const r = await $.process.run(prWebArgv(repo, branch), { timeoutMs: 15_000 })
+    if (r.exitCode === 0) return
+  } catch {
+    // fall through to the branch page
+  }
+  await browse($, repo, branch)
 }
 
 export const registerBand = (on: On) => {
@@ -53,12 +64,12 @@ export const registerBand = (on: On) => {
       <Box flexDirection="column">
         {where.cwd !== '' && (
           <Box flexDirection="row">
-            <Button key="place:deck" label="Open the cmd-deck pane" plain onPress={() => showPane($)}>
-              <Text color="magenta">▤ deck</Text>
+            <Button key="place:deck" label="Open the cmd-deck panels" plain onPress={() => showPane($)}>
+              <Text color="magenta">▤ panels</Text>
             </Button>
             {where.branch && repo && <Text dimColor>   </Text>}
             {where.branch && repo && (
-              <Button key="place:branch" label={`Open branch ${where.branch} on GitHub`} plain onPress={() => browse($, repo, where.branch)}>
+              <Button key="place:branch" label={`Open the pull request for ${where.branch}, or the branch if it has none`} plain onPress={() => openBranch($, repo, where.branch!)}>
                 <Text color="blue">⎇ {where.branch} ↗</Text>
               </Button>
             )}

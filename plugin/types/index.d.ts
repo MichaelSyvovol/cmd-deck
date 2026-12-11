@@ -38,6 +38,8 @@ export type Pr = {
   method: MergeMethod
   isReady: boolean
   failed: string[]
+  // Checks GitHub never started (billing or no runner), kept apart from real failures.
+  notRun: string[]
 }
 
 export type Issue = { id: string; repo: string; number: number; title: string; url: string; labels: string[]; status?: string }

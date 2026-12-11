@@ -2,11 +2,11 @@ import { expect, test } from 'claude-code/testing'
 
 import { ghQueryArgv, parseGithub } from '../hooks/gh-query'
 import { groupByStatus, parseIssueNodes } from '../hooks/issues'
-import { failedChecks, isReady } from '../hooks/prs'
+import { checksBadge, failedChecks, isReady, notRunChecks } from '../hooks/prs'
 
 const base = {
   id: 'octo/app#7', repo: 'octo/app', number: 7, title: 't', url: 'u', author: 'octo', isDraft: false,
-  checks: 'SUCCESS', review: 'NONE', mergeState: 'CLEAN', canMerge: true, method: 'squash' as const, failed: [] as string[],
+  checks: 'SUCCESS', review: 'NONE', mergeState: 'CLEAN', canMerge: true, method: 'squash' as const, failed: [] as string[], notRun: [] as string[],
 }
 
 test('ready: clean, mergeable, green or no checks, no open threads, review not blocking', () => {
@@ -28,6 +28,20 @@ test('failedChecks names failing runs and contexts', () => {
     { __typename: 'StatusContext', context: 'ci/legacy', state: 'ERROR' },
     { __typename: 'CheckRun', name: 'e2e', conclusion: 'TIMED_OUT' },
   ])).toEqual(['test (ubuntu)', 'ci/legacy', 'e2e'])
+})
+
+test('checks GitHub never started are kept apart from real failures', () => {
+  const billing = { nodes: [{ message: 'The job was not started because recent account payments have failed or your spending limit needs to be increased.' }] }
+  const noRunner = { nodes: [{ message: 'The job was not acquired by Runner of type hosted even after multiple attempts' }] }
+  const ctx = [
+    { __typename: 'CheckRun', name: 'test (ubuntu)', conclusion: 'FAILURE', annotations: billing },
+    { __typename: 'CheckRun', name: 'test (macos)', conclusion: 'CANCELLED', annotations: noRunner },
+    { __typename: 'CheckRun', name: 'lint', conclusion: 'FAILURE', annotations: { nodes: [{ message: 'Process completed with exit code 1.' }] } },
+  ]
+  expect(failedChecks(ctx)).toEqual(['lint'])
+  expect(notRunChecks(ctx)).toEqual(['test (ubuntu)', 'test (macos)'])
+  expect(checksBadge('FAILURE', [], ['test (ubuntu)'])).toEqual({ text: '⊘ CI not run · billing or no runner', color: 'yellow' })
+  expect(checksBadge('FAILURE', ['lint'], ['test (ubuntu)'])).toEqual({ text: '✗ CI lint', color: 'red' })
 })
 
 const issueNode = (over: Record<string, unknown> = {}) => ({

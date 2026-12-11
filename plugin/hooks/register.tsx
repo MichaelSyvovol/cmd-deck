@@ -16,7 +16,7 @@ import { loadOff } from './state'
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
 const focus = atom({ plugin: 'cmd-deck', key: 'focus' } as const, '', { shape: 'focus-1' })
 const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-1' })
-const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-3' })
 const tab = atom({ plugin: 'cmd-deck', key: 'tab' } as const, 'hooks' as Tab, { shape: 'tab-1' })
 const usage = atom({ plugin: 'cmd-deck', key: 'usage' } as const, { limits: [] }, { shape: 'usage-1' })
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })

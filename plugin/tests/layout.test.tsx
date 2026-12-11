@@ -65,25 +65,37 @@ test('a narrow status line drops the bars, not the values', async ($, on) => {
   await ui.unmount()
 })
 
-test("the band's first row opens the deck, the branch and the repo", async ($, on) => {
+test("the band's first row opens the panels, the branch's PR and the repo", async ($, on) => {
   const argvs: unknown[] = []
   const opened: unknown[] = []
   await fill($, on, undefined, e => {
-    if (e.argv[1] === 'browse') argvs.push(e.argv)
+    if (e.argv[1] === 'browse' || e.argv[1] === 'pr') argvs.push(e.argv)
     return { value: ran }
   }, e => {
     opened.push(e.id)
     return { value: { isPlaced: true } }
   })
   const band = await mountBand($)
-  expect(await band.find({ key: 'place:deck', text: /▤ deck/ })).toBeTruthy()
+  expect(await band.find({ key: 'place:deck', text: /▤ panels/ })).toBeTruthy()
   expect(await band.find({ key: 'place:branch', text: /⎇ feat\/x ↗/ })).toBeTruthy()
   expect(await band.find({ key: 'place:repo', text: /⌂ octo\/app ↗/ })).toBeTruthy()
   await band.press({ key: 'place:branch' })
   await band.press({ key: 'place:repo' })
   await band.press({ key: 'place:deck' })
-  expect(argvs).toEqual([['gh', 'browse', '-R', 'octo/app', '-b', 'feat/x'], ['gh', 'browse', '-R', 'octo/app']])
+  expect(argvs).toEqual([['gh', 'pr', 'view', 'feat/x', '-R', 'octo/app', '--web'], ['gh', 'browse', '-R', 'octo/app']])
   expect(opened.at(-1)).toBe('cmd-deck')
+  await band.unmount()
+})
+
+test('a branch without a PR opens the branch page', async ($, on) => {
+  const argvs: unknown[] = []
+  await fill($, on, undefined, e => {
+    if (e.argv[1] === 'browse' || e.argv[1] === 'pr') argvs.push(e.argv)
+    return { value: e.argv[1] === 'pr' ? { ...ran, exitCode: 1, stderr: 'no pull requests found' } : ran }
+  })
+  const band = await mountBand($)
+  await band.press({ key: 'place:branch' })
+  expect(argvs).toEqual([['gh', 'pr', 'view', 'feat/x', '-R', 'octo/app', '--web'], ['gh', 'browse', '-R', 'octo/app', '-b', 'feat/x']])
   await band.unmount()
 })
 

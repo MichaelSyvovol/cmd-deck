@@ -10,7 +10,7 @@ import type { Els } from './hooks'
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
 const armed = atom({ plugin: 'cmd-deck', key: 'armed' } as const, '', { shape: 'armed-1' })
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
-const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
+const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-3' })
 
 export async function prsLabel($: EngineInterface) {
   const meta = await read($, prMeta)
@@ -84,7 +84,7 @@ export async function prsBody($: EngineInterface, { Box, Text, Button, Link }: E
         <Box flexDirection="column" marginTop={1}>
           <Text bold color="cyan">{repo}</Text>
           {list.filter(p => p.repo === repo).map(pr => {
-            const ci = checksBadge(pr.checks, pr.failed)
+            const ci = checksBadge(pr.checks, pr.failed, pr.notRun)
             const rv = reviewBadge(pr.review)
             const note = stateNote(pr)
             const title = pr.title.length > width - 8 ? pr.title.slice(0, width - 9) + '…' : pr.title
