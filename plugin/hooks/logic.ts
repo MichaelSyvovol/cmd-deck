@@ -115,12 +115,18 @@ export const scriptPaths = (command: string, root?: string) => {
   return out
 }
 
-// The branch's page on GitHub, from the remote URL (https or ssh form).
+// `owner/repo` of a GitHub remote URL (https or ssh form).
 // shortcut: GitHub remotes only; other hosts get no link. Add their URL patterns if needed.
+export const repoOf = (remote: string | undefined) => {
+  const m = remote?.match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/)
+  return m ? `${m[1]}/${m[2]}` : undefined
+}
+
+// The branch's page on GitHub, from the remote URL.
 export const branchUrl = (remote: string | undefined, branch: string | undefined) => {
-  if (!remote || !branch) return undefined
-  const m = remote.match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/)
-  return m ? `https://github.com/${m[1]}/${m[2]}/tree/${branch.split('/').map(encodeURIComponent).join('/')}` : undefined
+  const repo = repoOf(remote)
+  if (!repo || !branch) return undefined
+  return `https://github.com/${repo}/tree/${branch.split('/').map(encodeURIComponent).join('/')}`
 }
 
 // FNV-1a: a cheap fingerprint to notice that a hook's command or script changed.

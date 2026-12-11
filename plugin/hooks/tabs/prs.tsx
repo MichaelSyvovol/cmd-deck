@@ -3,6 +3,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { Pr } from '../../types'
 import { refreshGithub } from '../github'
+import { announceMerged } from '../merge-note'
 import { checksBadge, firstLine, mergeArgv, reviewBadge, stateNote } from '../prs'
 import type { Els } from './hooks'
 
@@ -36,6 +37,7 @@ export async function prsBody($: EngineInterface, { Box, Text, Button, Link }: E
     try {
       const r = await $.process.run(mergeArgv(pr), { timeoutMs: 120_000 })
       $.ui.toast(r.exitCode === 0 ? `Merged ${pr.id}.` : `Merge failed for ${pr.id}: ${firstLine(r.stderr || r.stdout)}`)
+      if (r.exitCode === 0) await announceMerged($, pr, 'pane', `Pressed merge on ${pr.id} in cmd-deck`)
     } catch (err) {
       $.ui.toast(`Merge failed for ${pr.id}: ${String(err)}`)
     }

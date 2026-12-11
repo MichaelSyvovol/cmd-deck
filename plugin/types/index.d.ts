@@ -57,6 +57,7 @@ declare module 'claude-code' {
       issues: Shaped<Issue[]>
       prMeta: Shaped<PrMeta>
       armed: Shaped<string>
+      announced: Shaped<string[]>
       tab: Shaped<Tab>
     }
   }
