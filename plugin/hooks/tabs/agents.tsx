@@ -35,11 +35,12 @@ export async function agentsBody($: EngineInterface, { Box, Text }: Els, width: 
   const now = await $.clock.now()
   return (
     <Box flexDirection="column">
-      {list.map(a => {
+      {list.map((a, i) => {
         const look = LOOK[a.status] ?? { glyph: '·', dim: true }
-        const text = a.description.length > width - 24 ? a.description.slice(0, Math.max(1, width - 25)) + '…' : a.description
+        const text = a.description.length > width - 28 ? a.description.slice(0, Math.max(1, width - 29)) + '…' : a.description
         return (
           <Box flexDirection="row">
+            <Text dimColor>{String(i + 1).padStart(String(list.length).length)}. </Text>
             <Text color={look.color} dimColor={look.dim}>{look.glyph} {a.status} </Text>
             <Text>{text}</Text>
             <Text dimColor> {a.type}{a.startTime !== undefined && ACTIVE.has(a.status) ? ` · ${elapsed(now - a.startTime)}` : ''}</Text>

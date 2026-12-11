@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { mergeAgents, toAgentRows } from '../hooks/agents'
+import { mergeAgents } from '../hooks/agents'
 
 const PANE = {
   plugin: 'cmd-deck',
@@ -19,15 +19,10 @@ const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, lis
   on('clock.every', () => ({ value: undefined }))
 }
 
-test('toAgentRows puts active agents first', () => {
-  const rows = toAgentRows([agent('c', 'completed'), agent('r', 'running'), agent('f', 'failed'), agent('w', 'waiting')])
-  expect(rows.map(r => r.status)).toEqual(['running', 'waiting', 'completed', 'failed'])
-})
-
-test('mergeAgents keeps agents the engine no longer lists', () => {
+test('mergeAgents keeps agents the engine no longer lists, in first-seen order', () => {
   const prev = [agent('done', 'completed'), agent('left', 'running'), agent('now', 'running')]
-  const rows = mergeAgents(prev, [agent('now', 'completed'), agent('new', 'running')])
-  expect(rows.map(r => `${r.id}:${r.status}`)).toEqual(['new:running', 'now:completed', 'done:completed', 'left:finished'])
+  const rows = mergeAgents(prev, [agent('new', 'running'), agent('now', 'completed')])
+  expect(rows.map(r => `${r.id}:${r.status}`)).toEqual(['done:completed', 'left:finished', 'now:completed', 'new:running'])
 })
 
 test('the Agents tab keeps every agent seen this session', async ($, on: any) => {
@@ -45,6 +40,8 @@ test('the Agents tab keeps every agent seen this session', async ($, on: any) =>
   expect(await ui.find({ type: 'Text', text: /invented task a2/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /finished/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /4 Agents 2/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /^1\. $/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /^2\. $/ })).toBeTruthy()
   await ui.unmount()
 })
 
