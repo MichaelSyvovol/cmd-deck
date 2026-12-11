@@ -63,9 +63,9 @@ export const parsePrNodes = (nodes: unknown[]): Pr[] =>
 export const mergeArgv = (pr: Pr) => ['gh', 'pr', 'merge', String(pr.number), '-R', pr.repo, `--${pr.method}`]
 
 // Badge text and color for each state the row shows.
-export const checksBadge = (s: string) =>
+export const checksBadge = (s: string, failed: string[] = []) =>
   s === 'SUCCESS' ? { text: '✓ CI', color: 'green' }
-    : s === 'FAILURE' || s === 'ERROR' ? { text: '✗ CI', color: 'red' }
+    : s === 'FAILURE' || s === 'ERROR' ? { text: `✗ CI${failed.length ? ` ${failed[0]}${failed.length > 1 ? ` +${failed.length - 1}` : ''}` : ''}`, color: 'red' }
     : s === 'PENDING' || s === 'EXPECTED' ? { text: '● CI', color: 'yellow' }
     : { text: 'no CI', color: undefined }
 

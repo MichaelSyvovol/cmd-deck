@@ -65,6 +65,19 @@ test('parseGithub reads both searches and the issue total', () => {
   expect(out.issueTotal).toBe(73)
 })
 
+test('parseGithub wires ready and failed checks from a raw node', () => {
+  const raw = (state: string, contexts: unknown[], isResolved: boolean) => ({
+    number: 7, title: 't', url: 'u', isDraft: false, mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', reviewDecision: null,
+    author: { login: 'octo' }, repository: { nameWithOwner: 'octo/app', squashMergeAllowed: true },
+    commits: { nodes: [{ commit: { statusCheckRollup: { state, contexts: { nodes: contexts } } } }] },
+    reviewThreads: { nodes: [{ isResolved }] },
+  })
+  const parse = (node: unknown) => parseGithub(JSON.stringify({ data: { prs: { nodes: [node] }, issues: { issueCount: 0, nodes: [] } } })).prs[0]
+  expect(parse(raw('FAILURE', [{ __typename: 'CheckRun', name: 'test (ubuntu)', conclusion: 'FAILURE' }], false)))
+    .toMatchObject({ isReady: false, failed: ['test (ubuntu)'] })
+  expect(parse(raw('SUCCESS', [], true))).toMatchObject({ isReady: true, failed: [] })
+})
+
 test('ghQueryArgv sends both searches as variables', () => {
   const argv = ghQueryArgv('octo')
   expect(argv.slice(0, 3)).toEqual(['gh', 'api', 'graphql'])

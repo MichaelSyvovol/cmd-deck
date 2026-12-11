@@ -13,7 +13,10 @@ const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-
 
 export async function prsLabel($: EngineInterface) {
   const meta = await read($, prMeta)
-  return meta.error ? 'PRs !' : `PRs ${(await read($, prs)).length}`
+  if (meta.error) return 'PRs !'
+  const list = await read($, prs)
+  const ready = list.filter(p => p.isReady).length
+  return `PRs ${list.length}${ready ? ` · ${ready} ready` : ''}`
 }
 
 // The Pull requests tab: refresh, then each repo's open PRs with badges and a two-press merge.
@@ -79,7 +82,7 @@ export async function prsBody($: EngineInterface, { Box, Text, Button, Link }: E
         <Box flexDirection="column" marginTop={1}>
           <Text bold color="cyan">{repo}</Text>
           {list.filter(p => p.repo === repo).map(pr => {
-            const ci = checksBadge(pr.checks)
+            const ci = checksBadge(pr.checks, pr.failed)
             const rv = reviewBadge(pr.review)
             const note = stateNote(pr)
             const title = pr.title.length > width - 8 ? pr.title.slice(0, width - 9) + '…' : pr.title
@@ -90,6 +93,7 @@ export async function prsBody($: EngineInterface, { Box, Text, Button, Link }: E
                 <Link href={pr.url} label={`#${pr.number} ${title}`} />
                 <Box flexDirection="row">
                   <Text color={ci.color} dimColor={!ci.color}>  {ci.text}</Text>
+                  {pr.isReady ? <Text color="green"> · ready</Text> : null}
                   {rv ? <Text color={rv.color}> · {rv.text}</Text> : null}
                   {note ? <Text color="red"> · {note}</Text> : null}
                   <Text dimColor> · {pr.author} </Text>

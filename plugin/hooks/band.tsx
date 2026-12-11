@@ -20,6 +20,7 @@ export const registerBand = (on: On) => {
     const meta = await read($, prMeta)
     if (rows.length === 0 && meta.at === undefined && !meta.error) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
+    const ready = list.filter(p => p.isReady).length
     const count = hookCount(rows, await read($, off))
     return (
       <Box flexDirection="row">
@@ -30,7 +31,7 @@ export const registerBand = (on: On) => {
         <Button key="open:prs" label={`Open pull requests tab, ${list.length} open`} plain onPress={() => showPane($, 'prs')}>
           {meta.error
             ? <Text color="red">⇅ PRs !</Text>
-            : <Text color={list.length > 0 ? 'yellow' : undefined} dimColor={list.length === 0}>⇅ PRs {list.length}</Text>}
+            : <Text color={list.length > 0 ? 'yellow' : undefined} dimColor={list.length === 0}>⇅ PRs {list.length}{ready ? ` (${ready} ready)` : ''}</Text>}
         </Button>
       </Box>
     )
