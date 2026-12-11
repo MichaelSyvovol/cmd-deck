@@ -12,6 +12,7 @@ const LOOK: Record<string, { glyph: string; color?: string; dim?: boolean }> = {
   pending: { glyph: '◌', color: 'yellow' },
   waiting: { glyph: '◌', color: 'yellow' },
   completed: { glyph: '✓', color: 'green' },
+  finished: { glyph: '✓', dim: true },
   failed: { glyph: '✗', color: 'red' },
   killed: { glyph: '✗', color: 'red' },
   idle: { glyph: '○', dim: true },

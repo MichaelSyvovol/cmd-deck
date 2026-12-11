@@ -10,7 +10,7 @@ Claude Code mod: a status line, a band above the prompt and a pane with four tab
   1. **Hooks** (`/hooks-panel`): every settings and plugin hook with an on/off switch and a short description. Career Hunter hooks are locked on.
   2. **PRs** (`/prs-panel`): open PRs in every repository the signed-in GitHub account owns, with CI, review and merge state. A ready badge marks PRs that can merge; the first failing check is named, plus a `+n` count of the rest. Jobs GitHub never started (Actions billing or spending limit, or no runner) are not counted as failures: when they are the only red checks the badge reads `⊘ CI not run · billing or no runner`. The merge button needs a second press to confirm. It squash-merges where the repo allows it, otherwise it uses the repo's default method.
   3. **Issues** (`/issues-panel`): open issues assigned to you, grouped by project Status. View only.
-  4. **Agents** (`/agents-panel`): this session's subagents.
+  4. **Agents** (`/agents-panel`): every subagent seen this session, active ones first; the tab label counts them all. One the engine stops listing stays as `finished`.
 - **Refresh**: PRs and issues load in one GitHub request, 2 seconds after start, every 5 minutes, after a merge, with `r` on the PRs or Issues tab, and on `/prs-panel`, `/issues-panel` and the PRs and issues chips.
 - **Start**: the pane opens at session start, on the PRs tab when a PR is ready to merge.
 - **Merge note**: after a merge the session gets a note. It comes from the pane right away, or from GitHub at the next refresh (only for this session's own repo).

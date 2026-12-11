@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { toAgentRows } from '../hooks/agents'
+import { mergeAgents, toAgentRows } from '../hooks/agents'
 
 const PANE = {
   plugin: 'cmd-deck',
@@ -22,6 +22,30 @@ const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, lis
 test('toAgentRows puts active agents first', () => {
   const rows = toAgentRows([agent('c', 'completed'), agent('r', 'running'), agent('f', 'failed'), agent('w', 'waiting')])
   expect(rows.map(r => r.status)).toEqual(['running', 'waiting', 'completed', 'failed'])
+})
+
+test('mergeAgents keeps agents the engine no longer lists', () => {
+  const prev = [agent('done', 'completed'), agent('left', 'running'), agent('now', 'running')]
+  const rows = mergeAgents(prev, [agent('now', 'completed'), agent('new', 'running')])
+  expect(rows.map(r => `${r.id}:${r.status}`)).toEqual(['new:running', 'now:completed', 'done:completed', 'left:finished'])
+})
+
+test('the Agents tab keeps every agent seen this session', async ($, on: any) => {
+  let list: any[] = [agent('a1', 'running')]
+  on('agent.list', () => ({ value: list }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.now', () => ({ value: 0 }))
+  on('clock.every', () => ({ value: undefined }))
+  await refresh($)
+  list = [agent('a2', 'running')]
+  await refresh($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
+  await ui.drawn()
+  expect(await ui.find({ type: 'Text', text: /invented task a1/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /invented task a2/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /finished/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /4 Agents 2/ })).toBeTruthy()
+  await ui.unmount()
 })
 
 test('the Agents tab lists agents with status, on every surface', async ($, on) => {
