@@ -3,6 +3,7 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { AgentRow, Issue, TestRun } from '../types'
 import { activeCount } from './agents'
+import { toggleDictation } from './dictation'
 import { browseArgv, prWebArgv, repoOf } from './logic'
 import { showPane } from './pane'
 import { ensureStarted } from './register'
@@ -19,6 +20,7 @@ const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-
 const testRun = atom({ plugin: 'cmd-deck', key: 'testRun' } as const, null as TestRun | null, { shape: 'testrun-1' })
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
 const tick = atom({ plugin: 'cmd-deck', key: 'tick' } as const, 0, { shape: 'tick-1' })
+const dictation = atom({ plugin: 'cmd-deck', key: 'dictation' } as const, '' as '' | 'uk' | 'en', { shape: 'dictation-1' })
 
 async function browse($: EngineInterface, repo: string, branch?: string) {
   try {
@@ -51,6 +53,7 @@ export const registerBand = (on: On) => {
     const open = await read($, issues)
     const run = await read($, testRun)
     const where = await read($, view)
+    const lang = await read($, dictation)
     ensureStarted($, where.cwd)
     const busy = activeCount(await read($, agents))
     await read($, tick) // read so the running chip redraws each second
@@ -67,6 +70,12 @@ export const registerBand = (on: On) => {
             <Button key="place:deck" label="Open the cmd-deck panels" plain onPress={() => showPane($)}>
               <Text color="magenta">▤ panels</Text>
             </Button>
+            {lang !== '' && <Text dimColor>   </Text>}
+            {lang !== '' && (
+              <Button key="place:dictation" label="Switch dictation language (Alt+S)" plain onPress={() => toggleDictation($)}>
+                {lang === 'uk' ? <Text color="green">🎙 UA</Text> : <Text dimColor>🎙 EN</Text>}
+              </Button>
+            )}
             {where.branch && repo && <Text dimColor>   </Text>}
             {where.branch && repo && (
               <Button key="place:branch" label={`Open the pull request for ${where.branch}, or the branch if it has none`} plain onPress={() => openBranch($, repo, where.branch!)}>

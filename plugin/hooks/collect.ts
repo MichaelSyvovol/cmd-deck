@@ -15,6 +15,10 @@ const SETTINGS_SOURCES = ['user', 'project', 'local'] as const
 const MAX_AUTO = 15
 
 // Lists settings hooks (each source as loaded) and the enabled plugins' hooks.json files.
+export async function claudeHome($: EngineInterface): Promise<string> {
+  return (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('USERPROFILE')}/.claude`
+}
+
 export async function collect($: EngineInterface, cwd: string) {
   const rows: HookRow[] = []
   for (const source of SETTINGS_SOURCES) {
@@ -24,7 +28,7 @@ export async function collect($: EngineInterface, cwd: string) {
     } catch {}
   }
   try {
-    const home = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('USERPROFILE')}/.claude`
+    const home = await claudeHome($)
     const installed = JSON.parse(await $.fs.read(`${home}/plugins/installed_plugins.json`)).plugins ?? {}
     const enabled = ((await $.settings.read({ key: 'enabledPlugins' })) ?? {}) as Record<string, boolean>
     const here = cwd.toLowerCase()

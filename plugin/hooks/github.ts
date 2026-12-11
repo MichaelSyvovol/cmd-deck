@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { Issue, Pr } from '../types'
 
-import { ghQueryArgv, parseGithub } from './gh-query'
+import { failingRunIds, ghQueryArgv, notesArgv, parseGithub, parseNotes } from './gh-query'
 import { repoOf } from './logic'
 import { announceMerged, vanished } from './merge-note'
 import { firstLine } from './prs'
@@ -15,8 +15,16 @@ const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[
 const view = atom({ plugin: 'cmd-deck', key: 'view' } as const, { cwd: '' }, { shape: 'view-2' })
 const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-3' })
 
+let running: Promise<number> | undefined
+
 // Reads open PRs through the gh CLI (its own login and token); returns how many are open, 0 on failure.
-export async function refreshGithub($: EngineInterface): Promise<number> {
+// A refresh already running is shared, so a poll and a button press never start two gh processes.
+export function refreshGithub($: EngineInterface): Promise<number> {
+  running ??= fetchGithub($).finally(() => { running = undefined })
+  return running
+}
+
+async function fetchGithub($: EngineInterface): Promise<number> {
   try {
     let login = (await read($, prMeta)).login
     if (!login) {
@@ -26,7 +34,7 @@ export async function refreshGithub($: EngineInterface): Promise<number> {
     }
     const r = await $.process.run(ghQueryArgv(login))
     if (r.exitCode !== 0) throw new Error(firstLine(r.stderr))
-    const { prs: list, issues: found, issueTotal } = parseGithub(r.stdout)
+    const { prs: list, issues: found, issueTotal } = parseGithub(r.stdout, await fetchNotes($, r.stdout))
     const at = await $.clock.now()
     const before = await read($, prs)
     await update($, prs, () => list)
@@ -52,4 +60,16 @@ async function announceVanished($: EngineInterface, before: Pr[], after: Pr[]) {
       if (r.exitCode === 0 && JSON.parse(r.stdout).state === 'MERGED') $.clock.after(0, () => announceMerged($, pr, 'github')) // outside a command.run hook, which would reject the submit
     }
   } catch {}
+}
+
+// Annotations of the failing runs; a failed call only means every red check counts as a real failure.
+async function fetchNotes($: EngineInterface, json: string): Promise<Record<string, string>> {
+  try {
+    const ids = failingRunIds(json)
+    if (!ids.length) return {}
+    const r = await $.process.run(notesArgv(ids))
+    return r.exitCode === 0 ? parseNotes(r.stdout) : {}
+  } catch {
+    return {}
+  }
 }
