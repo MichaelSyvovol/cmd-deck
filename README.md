@@ -5,13 +5,14 @@ Claude Code mod: a status line, a band above the prompt and a pane with four tab
 - **Status line** (below the prompt): one row of numbers: model, context bar and %, estimated cost (`est`) and the 5h/7d limits. Below 110 columns the bars drop out and the values stay.
 - **Band** (above the prompt):
   - Row 1 has three buttons: `▤ deck` opens the pane, `⎇ <branch> ↗` opens the branch on GitHub and `⌂ <owner/repo> ↗` opens the repo (both use `gh browse`).
-  - Row 2 has the chips: `● hooks on/total`, `⇅ PRs n (k ready)`, `◎ issues n`, `⚙ agents n` (only while a subagent is active) and a test-run chip (running with an estimate, passed, failed, or running in the background). Click a chip to open the pane on its tab.
+  - Row 2 has the chips: `● hooks on/total`, `⇅ PRs n (k ready)`, `◎ issues n`, `⚙ agents n` (only while a subagent is active) and a test-run chip (running with an estimate, passed, failed, or running in the background). Click the hooks, PRs, issues or agents chip to open the pane on its tab.
 - **Pane** (`/panels` opens it; keys `1`-`4` or a click switch tabs):
   1. **Hooks** (`/hooks-panel`): every settings and plugin hook with an on/off switch and a short description. Career Hunter hooks are locked on.
-  2. **PRs** (`/prs-panel`): open PRs in every repository the signed-in GitHub account owns, with CI, review and merge state. A ready badge marks PRs that can merge; failing check names are listed. The merge button needs a second press to confirm. It squash-merges where the repo allows it, otherwise it uses the repo's default method.
+  2. **PRs** (`/prs-panel`): open PRs in every repository the signed-in GitHub account owns, with CI, review and merge state. A ready badge marks PRs that can merge; the first failing check is named, plus a `+n` count of the rest. The merge button needs a second press to confirm. It squash-merges where the repo allows it, otherwise it uses the repo's default method.
   3. **Issues** (`/issues-panel`): open issues assigned to you, grouped by project Status. View only.
   4. **Agents** (`/agents-panel`): this session's subagents.
-- **Refresh**: PRs and issues load in one GitHub request, 2 seconds after start, every 5 minutes, after a merge and with `r` on the PRs or Issues tab.
+- **Refresh**: PRs and issues load in one GitHub request, 2 seconds after start, every 5 minutes, after a merge, with `r` on the PRs or Issues tab, and on `/prs-panel`, `/issues-panel` and the PRs and issues chips.
+- **Start**: the pane opens at session start, on the PRs tab when a PR is ready to merge.
 - **Merge note**: after a merge the session gets a note. It comes from the pane right away, or from GitHub at the next refresh (only for this session's own repo).
 - **Reload**: a session that loads the mod with `/reload-plugins` starts it on the first draw.
 

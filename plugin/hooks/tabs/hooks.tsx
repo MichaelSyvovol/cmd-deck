@@ -47,7 +47,7 @@ export async function hooksBody($: EngineInterface, { Box, Text, Button }: Els, 
   const sources = [...new Set(rows.map(r => r.source))]
   return (
     <Box flexDirection="column">
-      <Text dimColor>1/2 switch tabs · Tab/arrows select · Enter or click toggles · ↻ = after restart · 🔒 = locked</Text>
+      <Text dimColor>1-4 switch tabs · Tab/arrows select · Enter or click toggles · ↻ = after restart · 🔒 = locked</Text>
       {focused ? (
         <Box flexDirection="column" borderStyle="round" paddingX={1} marginTop={1}>
           <Text bold>
