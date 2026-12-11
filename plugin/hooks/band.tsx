@@ -1,9 +1,10 @@
 import { atom, read } from 'claude-code'
 import type { On } from 'claude-code'
 
-import type { Issue } from '../types'
+import type { Issue, TestRun } from '../types'
 import { showPane } from './pane'
 import { hookCount } from './tabs/hooks'
+import { chipOf } from './tests-run'
 
 // Declared per file: the engine's state scan follows an atom only when it is written in the file that uses it. Keep the shapes in step across files.
 const hooks = atom({ plugin: 'cmd-deck', key: 'hooks' } as const, [], { shape: 'hooks-2' })
@@ -11,6 +12,8 @@ const off = atom({ plugin: 'cmd-deck', key: 'off' } as const, [], { shape: 'off-
 const prMeta = atom({ plugin: 'cmd-deck', key: 'prMeta' } as const, {}, { shape: 'prmeta-1' })
 const issues = atom({ plugin: 'cmd-deck', key: 'issues' } as const, [] as Issue[], { shape: 'issues-1' })
 const prs = atom({ plugin: 'cmd-deck', key: 'prs' } as const, [], { shape: 'prs-2' })
+const testRun = atom({ plugin: 'cmd-deck', key: 'testRun' } as const, null as TestRun | null, { shape: 'testrun-1' })
+const tick = atom({ plugin: 'cmd-deck', key: 'tick' } as const, 0, { shape: 'tick-1' })
 
 export const registerBand = (on: On) => {
   // One row above the prompt: clickable chips that open the pane on a tab. No hotkeys here:
@@ -21,9 +24,12 @@ export const registerBand = (on: On) => {
     const list = await read($, prs)
     const meta = await read($, prMeta)
     const open = await read($, issues)
-    if (rows.length === 0 && meta.at === undefined && !meta.error) return next(e)
+    const run = await read($, testRun)
+    await read($, tick) // read so the running chip redraws each second
+    if (rows.length === 0 && meta.at === undefined && !meta.error && !run) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const ready = list.filter(p => p.isReady).length
+    const chip = run ? chipOf(run, await $.clock.now()) : { text: '' }
     const count = hookCount(rows, await read($, off))
     return (
       <Box flexDirection="row">
@@ -42,6 +48,8 @@ export const registerBand = (on: On) => {
             ? <Text color="red">◎ issues !</Text>
             : <Text color={open.length > 0 ? 'yellow' : undefined} dimColor={open.length === 0}>◎ issues {open.length}</Text>}
         </Button>
+        {run && <Text dimColor>   </Text>}
+        {run && <Text color={chip.color} dimColor={chip.dim}>{chip.text}</Text>}
       </Box>
     )
   })

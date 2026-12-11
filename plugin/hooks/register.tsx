@@ -6,6 +6,7 @@ import type { Tab } from '../types'
 import { PANE, registerPane, showPane } from './pane'
 import { registerBand } from './band'
 import { registerStatusLine } from './statusline'
+import { registerTestTracker } from './test-tracker'
 import { collect, describe, refreshBranch } from './collect'
 import { refreshGithub } from './github'
 import { keepPluginHooks, mergeLayers } from './logic'
@@ -98,4 +99,5 @@ export const register: Register = on => {
   registerStatusLine(on)
   registerBand(on)
   registerPane(on)
+  registerTestTracker(on)
 }

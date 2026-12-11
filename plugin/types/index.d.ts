@@ -44,6 +44,15 @@ export type Issue = { id: string; repo: string; number: number; title: string; u
 
 export type PrMeta = { login?: string; at?: number; error?: string; busy?: string; issueTotal?: number }
 
+export type TestRun = {
+  label: string
+  startedAt: number
+  endedAt?: number
+  outcome: 'running' | 'passed' | 'failed' | 'unknown' | 'interrupted' | 'background'
+  summary?: string
+  estimateMs?: number
+}
+
 declare module 'claude-code' {
   interface PluginState {
     'cmd-deck': {
@@ -59,6 +68,8 @@ declare module 'claude-code' {
       armed: Shaped<string>
       announced: Shaped<string[]>
       tab: Shaped<Tab>
+      testRun: Shaped<TestRun | null>
+      tick: Shaped<number>
     }
   }
 }
