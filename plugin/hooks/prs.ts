@@ -1,16 +1,5 @@
 import type { MergeMethod, Pr } from '../types'
 
-// One GraphQL search: open PRs in every repo the login owns, with merge, CI and review state.
-export const PR_QUERY =
-  'query($q:String!){search(query:$q,type:ISSUE,first:50){nodes{... on PullRequest{' +
-  'number title url isDraft mergeable mergeStateStatus reviewDecision author{login} ' +
-  'repository{nameWithOwner squashMergeAllowed viewerDefaultMergeMethod} ' +
-  'commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}'
-
-export const prSearch = (login: string) => `is:pr is:open archived:false user:${login} sort:updated-desc`
-
-export const prQueryArgv = (login: string) => ['gh', 'api', 'graphql', '-f', `query=${PR_QUERY}`, '-f', `q=${prSearch(login)}`]
-
 type Node = {
   number?: number
   title?: string
@@ -21,7 +10,8 @@ type Node = {
   reviewDecision?: string | null
   author?: { login?: string } | null
   repository?: { nameWithOwner?: string; squashMergeAllowed?: boolean; viewerDefaultMergeMethod?: string }
-  commits?: { nodes?: { commit?: { statusCheckRollup?: { state?: string } | null } }[] }
+  commits?: { nodes?: { commit?: { statusCheckRollup?: { state?: string; contexts?: { nodes?: unknown[] } } | null } }[] }
+  reviewThreads?: { nodes?: { isResolved?: boolean }[] }
 }
 
 // Squash first (workspace rule: PRs are squash-merged); the repo's default where squash is off.
@@ -30,33 +20,69 @@ const methodOf = (repo: Node['repository']): MergeMethod => {
   return repo.viewerDefaultMergeMethod === 'REBASE' ? 'rebase' : 'merge'
 }
 
-export const parsePrs = (json: string): Pr[] => {
-  const nodes = (JSON.parse(json)?.data?.search?.nodes ?? []) as Node[]
-  return nodes
-    .filter(n => typeof n?.number === 'number' && n.repository?.nameWithOwner)
-    .map(n => ({
-      id: `${n.repository!.nameWithOwner}#${n.number}`,
-      repo: n.repository!.nameWithOwner!,
-      number: n.number!,
-      title: n.title ?? '',
-      url: n.url ?? '',
-      author: n.author?.login ?? 'ghost',
-      isDraft: Boolean(n.isDraft),
-      checks: n.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state ?? 'NONE',
-      review: n.reviewDecision ?? 'NONE',
-      mergeState: n.mergeStateStatus ?? 'UNKNOWN',
-      // GitHub enforces protections itself; this only hides the button where a merge cannot work.
-      canMerge: !n.isDraft && n.mergeable !== 'CONFLICTING',
-      method: methodOf(n.repository),
-    }))
+const FAILING_RUN = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED']
+
+type Ctx = {
+  __typename?: string; name?: string; conclusion?: string; context?: string; state?: string
+  annotations?: { nodes?: { message?: string }[] }
 }
+
+// GitHub's own annotation on a job it never ran: Actions billing/spending limit, or no runner picked it up.
+const NOT_STARTED = /job was not started|not acquired by runner|spending limit|billing/i
+
+const isNotStarted = (c: Ctx) => NOT_STARTED.test(c.annotations?.nodes?.[0]?.message ?? '')
+
+const isFailedRun = (c: Ctx) => c?.__typename === 'CheckRun' && FAILING_RUN.includes(c.conclusion ?? '')
+
+// Names of the checks that really failed, from the rollup's contexts.
+export const failedChecks = (contexts: unknown[]): string[] =>
+  (contexts as Ctx[]).flatMap(c =>
+    isFailedRun(c) && !isNotStarted(c) ? [c.name ?? 'check']
+      : c?.__typename === 'StatusContext' && (c.state === 'FAILURE' || c.state === 'ERROR') ? [c.context ?? 'status']
+      : [])
+
+// Names of the checks GitHub marked failed without running them.
+export const notRunChecks = (contexts: unknown[]): string[] =>
+  (contexts as Ctx[]).flatMap(c => (isFailedRun(c) && isNotStarted(c) ? [c.name ?? 'check'] : []))
+
+export const isReady = (pr: Omit<Pr, 'isReady'>, unresolvedThreads: number, mergeable: string): boolean =>
+  !pr.isDraft && mergeable === 'MERGEABLE' && (pr.checks === 'SUCCESS' || pr.checks === 'NONE')
+  && pr.review !== 'CHANGES_REQUESTED' && pr.review !== 'REVIEW_REQUIRED' && unresolvedThreads === 0
+
+export const parsePrNodes = (nodes: unknown[]): Pr[] =>
+  (nodes as Node[])
+    .filter(n => typeof n?.number === 'number' && n.repository?.nameWithOwner)
+    .map(n => {
+      const rollup = n.commits?.nodes?.[0]?.commit?.statusCheckRollup
+      const pr = {
+        id: `${n.repository!.nameWithOwner}#${n.number}`,
+        repo: n.repository!.nameWithOwner!,
+        number: n.number!,
+        title: n.title ?? '',
+        url: n.url ?? '',
+        author: n.author?.login ?? 'ghost',
+        isDraft: Boolean(n.isDraft),
+        checks: rollup?.state ?? 'NONE',
+        review: n.reviewDecision ?? 'NONE',
+        mergeState: n.mergeStateStatus ?? 'UNKNOWN',
+        // GitHub enforces protections itself; this only hides the button where a merge cannot work.
+        canMerge: !n.isDraft && n.mergeable !== 'CONFLICTING',
+        method: methodOf(n.repository),
+        failed: failedChecks(rollup?.contexts?.nodes ?? []),
+        notRun: notRunChecks(rollup?.contexts?.nodes ?? []),
+      }
+      const open = (n.reviewThreads?.nodes ?? []).filter(t => t?.isResolved === false).length
+      return { ...pr, isReady: isReady(pr, open, n.mergeable ?? '') }
+    })
 
 export const mergeArgv = (pr: Pr) => ['gh', 'pr', 'merge', String(pr.number), '-R', pr.repo, `--${pr.method}`]
 
 // Badge text and color for each state the row shows.
-export const checksBadge = (s: string) =>
+export const checksBadge = (s: string, failed: string[] = [], notRun: string[] = []) =>
   s === 'SUCCESS' ? { text: '✓ CI', color: 'green' }
-    : s === 'FAILURE' || s === 'ERROR' ? { text: '✗ CI', color: 'red' }
+    : (s === 'FAILURE' || s === 'ERROR') && failed.length === 0 && notRun.length > 0
+      ? { text: '⊘ CI not run · billing or no runner', color: 'yellow' }
+    : s === 'FAILURE' || s === 'ERROR' ? { text: `✗ CI${failed.length ? ` ${failed[0]}${failed.length > 1 ? ` +${failed.length - 1}` : ''}` : ''}`, color: 'red' }
     : s === 'PENDING' || s === 'EXPECTED' ? { text: '● CI', color: 'yellow' }
     : { text: 'no CI', color: undefined }
 

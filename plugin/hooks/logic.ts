@@ -115,13 +115,18 @@ export const scriptPaths = (command: string, root?: string) => {
   return out
 }
 
-// The branch's page on GitHub, from the remote URL (https or ssh form).
+// `owner/repo` of a GitHub remote URL (https or ssh form).
 // shortcut: GitHub remotes only; other hosts get no link. Add their URL patterns if needed.
-export const branchUrl = (remote: string | undefined, branch: string | undefined) => {
-  if (!remote || !branch) return undefined
-  const m = remote.match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/)
-  return m ? `https://github.com/${m[1]}/${m[2]}/tree/${branch.split('/').map(encodeURIComponent).join('/')}` : undefined
+export const repoOf = (remote: string | undefined) => {
+  const m = remote?.match(/github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/)
+  return m ? `${m[1]}/${m[2]}` : undefined
 }
+
+// `gh browse` opens the repo (or one branch) in the browser; the terminal can't draw OSC 8 links, so a Button runs this.
+export const browseArgv = (repo: string, branch?: string) => ['gh', 'browse', '-R', repo, ...(branch ? ['-b', branch] : [])]
+
+// Opens the branch's pull request in the browser; gh exits non-zero when the branch has none.
+export const prWebArgv = (repo: string, branch: string) => ['gh', 'pr', 'view', branch, '-R', repo, '--web']
 
 // FNV-1a: a cheap fingerprint to notice that a hook's command or script changed.
 export const hash = (text: string) => {
