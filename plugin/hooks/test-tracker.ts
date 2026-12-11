@@ -44,7 +44,7 @@ async function track($: EngineInterface, e: any, next: (e: any) => Promise<any>)
   else if (out.interrupted) run = { label, startedAt, endedAt, outcome: 'interrupted' }
   else run = { label, startedAt, endedAt, ...parseOutcome(label, `${out.stdout ?? ''}\n${out.stderr ?? ''}`, Boolean((r as { isError?: boolean }).isError)) }
   await update($, testRun, () => run)
-  if (run.outcome !== 'background') await $.store.set(key, [...past, endedAt - startedAt].slice(-5))
+  if (run.outcome !== 'background' && run.outcome !== 'interrupted') await $.store.set(key, [...past, endedAt - startedAt].slice(-5))
   return r
 }
 

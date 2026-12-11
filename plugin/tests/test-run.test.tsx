@@ -94,6 +94,14 @@ test('an interrupted run says so', async ($, on) => {
   expect(await chip($, /pytest interrupted/)).toBeTruthy()
 })
 
+test('an interrupted run stores no duration', async ($, on) => {
+  const kv = engine(on, { result: { stdout: '', stderr: '', interrupted: true } }, { now: 0 })
+  kv.set('est:/r/app|pytest', [38_000])
+  await start($, '/r/app')
+  await $.tool.call({ tool: 'Bash', command: 'pytest -q' } as never)
+  expect(kv.get('est:/r/app|pytest')).toEqual([38_000])
+})
+
 test('a backgrounded run', async ($, on) => {
   const kv = engine(on, { result: { stdout: '', stderr: '', interrupted: false, backgroundTaskId: 'b1' } }, { now: 0 })
   await $.tool.call({ tool: 'Bash', command: 'pytest -q' } as never)
