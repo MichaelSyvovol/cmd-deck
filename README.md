@@ -1,6 +1,36 @@
 # cmd-deck
 
-Claude Code mod: a status line, a band above the prompt and a pane with four tabs (hooks, pull requests, issues, subagents).
+[![ci](https://github.com/MichaelSyvovol/cmd-deck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MichaelSyvovol/cmd-deck/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-D97757)
+
+**Your GitHub working day inside Claude Code's terminal.** cmd-deck is a Claude Code mod that adds a status line, a button band above the prompt and a side pane, so you can follow pull requests, CI, issues, subagents and test runs without leaving the session.
+
+<!-- Screenshot or GIF: docs/assets/cmd-deck.png (band + PRs tab). -->
+
+- **Pull requests:** every open PR you own, with CI, review and merge state, a ready badge and the name of the first failing check. Merge from the pane with a two-press confirm.
+- **Honest CI:** jobs GitHub never started (billing, spending limit, no runner) are flagged as "CI not run" instead of a red failure.
+- **Agents and tests:** a numbered list of this session's subagents that survives a resume, and a chip for local test runs (vitest, jest) with a time estimate.
+- **Hooks:** every settings and plugin hook in one list, with an on/off switch and a plain description.
+- **Dictation:** switch `/voice` between Ukrainian and English with Alt+S.
+
+## Quick start
+
+```
+claude plugin marketplace add MichaelSyvovol/cmd-deck
+claude plugin install cmd-deck@cmd-deck-local
+```
+
+Needs Claude Code with mod support and the GitHub CLI signed in (`gh auth login`).
+
+## How it is built and tested
+
+- A TypeScript hooks module run by Claude Code's mod engine (no Node, no DOM). The state contract is `plugin/types/index.d.ts`; pure logic (PR and issue parsing, the GitHub query, test-run parsing) is kept apart from engine calls.
+- 102 mod tests (`claude plugin test plugin`) cover the PRs, Issues and Agents tabs, refresh, merge notes, test-run tracking, dictation and layout.
+- Python checks for the repo layout and the atom contract run in CI on Windows, macOS and Linux.
+- Developed agent-first: spec, plan, a pull request with a Conventional Commit title, review, then the owner merges. [`AGENTS.md`](AGENTS.md) holds the rules the coding agents follow.
+
+## Features in detail
 
 - **Status line** (below the prompt): one row of numbers: model, context bar and %, estimated cost (`est`) and the 5h/7d limits. Below 110 columns the bars drop out and the values stay.
 - **Band** (above the prompt):
@@ -16,13 +46,6 @@ Claude Code mod: a status line, a band above the prompt and a pane with four tab
 - **Merge note**: after a merge the session gets a note. It comes from the pane right away, or from GitHub at the next refresh (only for this session's own repo).
 - **Reload**: a session that loads the mod with `/reload-plugins` starts it on the first draw.
 
-## Install
-
-```
-claude plugin marketplace add <path-or-owner/repo>
-claude plugin install cmd-deck@cmd-deck-local
-```
-
 ## Requirements
 
 - Claude Code with mod support (terminal).
@@ -37,3 +60,7 @@ claude plugin test plugin
 pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
