@@ -16,7 +16,7 @@ const engine = (on: (event: any, hook: (...a: any[]) => unknown) => unknown, lis
   on('agent.list', () => ({ value: list }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('clock.now', () => ({ value: 65_000 }))
-  on('clock.every', () => ({ value: { cancel: () => {} } }))
+  on('clock.every', () => ({ value: undefined }))
 }
 
 test('toAgentRows puts active agents first', () => {
@@ -78,5 +78,57 @@ test('the chip opens the Agents tab', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.drawn()
   expect(await ui.find({ type: 'Text', text: /▸ 4 Agents/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+const refresh = ($: { command: { run: (c: never) => Promise<unknown> } }) => $.command.run({ command: 'agents-panel', args: '' } as never)
+
+test('repeated refreshes while an agent is active start one interval', async ($, on: any) => {
+  let list: any[] = [agent('a1', 'running')]
+  let started = 0
+  on('agent.list', () => ({ value: list }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.now', () => ({ value: 0 }))
+  on('clock.every', () => {
+    started += 1
+    return { value: undefined }
+  })
+  await refresh($)
+  await refresh($)
+  await refresh($)
+  expect(started).toBe(1)
+
+  // The kit cannot see cancel() itself (the handle is built by the SDK, the event answers void),
+  // so a cancel shows as a fresh interval starting once an agent is active again.
+  list = [agent('a1', 'completed')]
+  await refresh($)
+  expect(started).toBe(1)
+  list = [agent('a2', 'waiting')]
+  await refresh($)
+  expect(started).toBe(2)
+  await refresh($)
+  expect(started).toBe(2)
+})
+
+test('a refused agent list keeps the previous list and logs', async ($, on: any) => {
+  let isRefused = false
+  const logged: string[] = []
+  on('agent.list', () => {
+    if (isRefused) throw new Error('refused')
+    return { value: [agent('a1', 'completed')] }
+  })
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.now', () => ({ value: 0 }))
+  on('ui.log', (_: any, e: any) => {
+    logged.push(JSON.stringify(e))
+    return { value: undefined }
+  })
+  await refresh($)
+  isRefused = true
+  await refresh($)
+  expect(logged.some(m => m.includes('agent list failed'))).toBe(true)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.drawn()
+  expect(await ui.find({ type: 'Text', text: /invented task a1/ })).toBeTruthy()
   await ui.unmount()
 })

@@ -24,7 +24,7 @@ export async function refreshAgents($: EngineInterface): Promise<void> {
     const isActive = rows.some(a => ACTIVE.includes(a.status))
     if (isActive && !timer) timer = $.clock.every(POLL_MS, () => void refreshAgents($))
     if (!isActive && timer) {
-      timer.cancel?.()
+      timer.cancel()
       timer = undefined
     }
   } catch (err) {
