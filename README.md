@@ -4,7 +4,7 @@ Claude Code mod: a status line, a band above the prompt and a pane with four tab
 
 - **Status line** (below the prompt): one row of numbers: model, context bar and %, estimated cost (`est`) and the 5h/7d limits. Below 110 columns the bars drop out and the values stay.
 - **Band** (above the prompt):
-  - Row 1 has four buttons (the `🎙` one shows once the setting is read): `▤ panels` opens the pane, `🎙 UA/EN` switches `/voice` dictation between Ukrainian and English (also Alt+S; it writes "language" in your user settings.json, removed for English), `⎇ <branch> ↗` opens the branch's pull request (`gh pr view --web`; the branch page when it has none) and `⌂ <owner/repo> ↗` opens the repo root (`gh browse`).
+  - Row 1 has four buttons (the `🎙` one shows once the setting is read): `▤ panels` opens the pane, `🎙 UA/EN` switches `/voice` dictation between Ukrainian and English (also Alt+S; it writes "language" in your user settings.json, removed for English; the same setting makes Claude reply in Ukrainian), `⎇ <branch> ↗` opens the branch's pull request (`gh pr view --web`; the branch page when it has none) and `⌂ <owner/repo> ↗` opens the repo root (`gh browse`).
   - Row 2 has the chips: `● hooks on/total`, `⇅ PRs n (k ready)`, `◎ issues n`, `⚙ agents n` (only while a subagent is active) and a test-run chip (running with an estimate, passed, failed, or running in the background). Click the hooks, PRs, issues or agents chip to open the pane on its tab.
 - **Pane** (`/panels` opens it; keys `1`-`4` or a click switch tabs):
   1. **Hooks** (`/hooks-panel`): every settings and plugin hook with an on/off switch and a short description. Career Hunter hooks are locked on.

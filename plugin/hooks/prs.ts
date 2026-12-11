@@ -20,7 +20,7 @@ const methodOf = (repo: Node['repository']): MergeMethod => {
   return repo.viewerDefaultMergeMethod === 'REBASE' ? 'rebase' : 'merge'
 }
 
-const FAILING_RUN = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED']
+export const FAILING_RUN = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED']
 
 type Ctx = {
   __typename?: string; id?: string; name?: string; conclusion?: string; context?: string; state?: string

@@ -1,6 +1,6 @@
 import type { Issue, Pr } from '../types'
 import { issueSearch, parseIssueNodes } from './issues'
-import { parsePrNodes } from './prs'
+import { FAILING_RUN, parsePrNodes } from './prs'
 
 export const prSearch = (login: string) => `is:pr is:open archived:false user:${login} sort:updated-desc`
 
@@ -26,13 +26,11 @@ export const NOTES_QUERY = 'query($ids:[ID!]!){nodes(ids:$ids){... on CheckRun{i
 export const notesArgv = (ids: string[]) =>
   ['gh', 'api', 'graphql', '-f', `query=${NOTES_QUERY}`, ...ids.flatMap(id => ['-f', `ids[]=${id}`])]
 
-const FAILING = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED']
-
 // shortcut: nodes(ids:) takes 100 ids, so only the first 100 failing runs get a note; page it if a deck ever has more.
 export const failingRunIds = (json: string): string[] => {
   const prs = (JSON.parse(json)?.data?.prs?.nodes ?? []) as any[]
   const ids = prs.flatMap(n => (n?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? []) as any[])
-    .filter(c => c?.__typename === 'CheckRun' && c.id && FAILING.includes(c.conclusion)).map(c => c.id as string)
+    .filter(c => c?.__typename === 'CheckRun' && c.id && FAILING_RUN.includes(c.conclusion)).map(c => c.id as string)
   return ids.slice(0, 100)
 }
 

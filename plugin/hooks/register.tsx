@@ -92,7 +92,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.key', { component: 'Prompt' }, async ($, e, next) => dictationKey(() => toggleDictation($), e, next))
+  on('ui.key', { component: 'Prompt', key: 's' }, async ($, e, next) => dictationKey(() => $.clock.after(0, () => toggleDictation($)), e, next))
 
   on('command.run', { command: 'panels' }, async $ => showPane($))
   on('command.run', { command: 'hooks-panel' }, async $ => showPane($, 'hooks'))

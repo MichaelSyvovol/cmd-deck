@@ -8,7 +8,7 @@ const FILE = `${HOME}/settings.json`
 const ALT_S = { component: 'Prompt', requestId: 'site:prompt', key: 's', meta: true } as const
 
 // Stands for the engine: a settings file, a language setting and the toast log.
-const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown; readThrows?: boolean } = {}) => {
+const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown; readThrows?: boolean; noHome?: boolean } = {}) => {
   let opened = 0
   const writes: { path: string; text: string; ifVersion: unknown }[] = []
   const toasts: string[] = []
@@ -26,7 +26,7 @@ const engine = (on: any, o: { text?: string; version?: number; missing?: boolean
   on('store.get', () => ({ value: undefined }))
   on('agent.list', () => ({ value: [] }))
   on('vcs.detect', () => ({ vcs: 'git', root: '/', mainRoot: null, branch: 'main', revision: null, defaultBranch: null, remote: null }))
-  on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'CLAUDE_CONFIG_DIR' ? HOME : undefined }))
+  on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'CLAUDE_CONFIG_DIR' && !o.noHome ? HOME : undefined }))
   on('settings.read', (_: unknown, e: any) => {
     if (o.readThrows && e.source === undefined) throw new Error('settings unreadable')
     return { value: o.language === undefined ? {} : { language: o.language } }
@@ -111,6 +111,24 @@ test('a broken settings file is not written', async ($, on) => {
   await band.unmount()
 })
 
+test('without a Claude config folder nothing is written', async ($, on) => {
+  const { writes, toasts } = engine(on, { noHome: true })
+  const band = await start($)
+  await band.press({ key: 'place:dictation' })
+  expect(writes).toHaveLength(0)
+  expect(toasts.some(t => t.startsWith("Couldn't switch dictation:"))).toBe(true)
+  await band.unmount()
+})
+
+test('an existing but empty settings file is not overwritten', async ($, on) => {
+  const { writes, toasts } = engine(on, { text: '  \n', version: 3 })
+  const band = await start($)
+  await band.press({ key: 'place:dictation' })
+  expect(writes).toHaveLength(0)
+  expect(toasts.some(t => t.startsWith("Couldn't switch dictation:"))).toBe(true)
+  await band.unmount()
+})
+
 test('a failing language read leaves the button hidden and the start path going', async ($, on) => {
   const { opened } = engine(on, { readThrows: true })
   const band = await start($)
@@ -125,7 +143,11 @@ test('a failing language read leaves the button hidden and the start path going'
 // The kit cannot raise ui.key and its $ is not the hook's $, so the handler is called with a spy for the toggle.
 test('Alt+S at the prompt toggles and takes the key', async () => {
   let toggled = 0
-  const out = await dictationKey(async () => void (toggled += 1), ALT_S, async () => 'passed')
+  // A toggle that never settles: the key is still taken at once.
+  const out = await dictationKey(() => {
+    toggled += 1
+    return new Promise(() => {})
+  }, ALT_S, async () => 'passed')
   expect(toggled).toBe(1)
   expect(out).toEqual({})
 })

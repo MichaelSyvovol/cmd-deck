@@ -19,6 +19,8 @@ export async function loadDictation($: EngineInterface): Promise<void> {
 
 export async function toggleDictation($: EngineInterface): Promise<void> {
   try {
+    // claudeHome would give `undefined/.claude` here; refuse rather than write into the current folder.
+    if (!(await $.env.get('CLAUDE_CONFIG_DIR')) && !(await $.env.get('USERPROFILE'))) throw new Error('no Claude config folder (CLAUDE_CONFIG_DIR and USERPROFILE are not set)')
     const path = `${await claudeHome($)}/settings.json`
     let text = ''
     let version = 0
@@ -30,6 +32,8 @@ export async function toggleDictation($: EngineInterface): Promise<void> {
       text = ''
       version = 0
     }
+    // An existing but empty file may be mid-write by another process.
+    if (version !== 0 && text.trim() === '') throw new Error('settings.json is empty, try again')
     let current: unknown
     try {
       current = text.trim() === '' ? undefined : JSON.parse(text).language
@@ -46,9 +50,9 @@ export async function toggleDictation($: EngineInterface): Promise<void> {
   }
 }
 
-// Alt+S at the prompt switches the language and takes the key; every other key goes on.
-export async function dictationKey(toggle: () => Promise<void>, e: { key: string; meta?: boolean; ctrl?: boolean }, next: (e: any) => Promise<any>) {
+// Alt+S at the prompt takes the key at once (the engine lets a key through after 50 ms); the toggle runs off the hook.
+export async function dictationKey(toggle: () => unknown, e: { key: string; meta?: boolean; ctrl?: boolean }, next: (e: any) => Promise<any>) {
   if (e.key !== 's' || !e.meta || e.ctrl) return next(e)
-  await toggle()
+  toggle()
   return {}
 }
