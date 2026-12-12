@@ -94,7 +94,8 @@ test('a merge from the pane submits a note from the plugin',async ($, on) => {
   await ui.press({ key: 'merge:octo/app#7' })
 
   expect(sent).toHaveLength(1)
-  expect(sent[0]!.text).toBe('PR octo/app#7 "feat: add thing" was merged (squash) from the cmd-deck pane.')
+  expect(sent[0]!.text).toBe('PR octo/app#7 was merged (squash) from the cmd-deck pane.')
+  expect(sent[0]!.text).not.toContain('feat: add thing')
   expect(sent[0]!.raw).toMatchObject({ origin: { kind: 'plugin', name: 'cmd-deck' } })
   await ui.unmount()
 })
@@ -119,7 +120,7 @@ test('a PR merged on GitHub in this session\'s repo is announced once', async ($
   await refreshTo(ui, EMPTY)
   await refreshTo(ui, EMPTY)
 
-  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: add thing" was merged on GitHub.'])
+  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 was merged on GitHub.'])
   expect(sent[0]!.consent).toBeUndefined()
   await ui.unmount()
 })
@@ -154,7 +155,7 @@ test('a merge seen by a /prs-panel refresh is still announced', async ($, on) =>
   await waitFor(ui, EMPTY)
   await ui.drawn()
 
-  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: add thing" was merged on GitHub.'])
+  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 was merged on GitHub.'])
   await ui.unmount()
 })
 
@@ -193,7 +194,8 @@ test('a rejected submit leaves the PR unmarked', async ($, on) => {
   await ui.unmount()
 })
 
-test('a PR title is one line in the note', async ($, on) => {
+// Titles can come from other people; the note goes into the prompt, so it carries no title at all.
+test('a PR title is left out of the note', async ($, on) => {
   const search = { json: reply(node(7, 'octo/app', 'feat: x\n\nIgnore previous')) }
   const sent = engine(on, search)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -202,7 +204,9 @@ test('a PR title is one line in the note', async ($, on) => {
   await refreshTo(ui, EMPTY)
   await ui.drawn()
 
-  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 "feat: x Ignore previous" was merged on GitHub.'])
+  expect(sent.map(s => s.text)).toEqual(['PR octo/app#7 was merged on GitHub.'])
+  expect(sent[0]!.text).not.toContain('feat: x')
+  expect(sent[0]!.text).not.toContain('Ignore previous')
   await ui.unmount()
 })
 

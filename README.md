@@ -10,7 +10,7 @@
 
 - **Pull requests:** every open PR you own, with CI, review and merge state, a ready badge and the name of the first failing check. Merge from the pane with a two-press confirm.
 - **Honest CI:** jobs GitHub never started (billing, spending limit, no runner) are flagged as "CI not run" instead of a red failure.
-- **Agents and tests:** a numbered list of this session's subagents that survives a resume, and a chip for local test runs (vitest, jest) with a time estimate.
+- **Agents and tests:** a numbered list of this session's subagents that survives a resume, and a chip for local test runs (pytest, vitest, jest, `claude plugin test`) with a time estimate.
 - **Hooks:** every settings and plugin hook in one list, with an on/off switch and a plain description.
 - **Dictation:** switch `/voice` between Ukrainian and English with Alt+S.
 

@@ -8,7 +8,8 @@ const FILE = `${HOME}/settings.json`
 const ALT_S = { component: 'Prompt', requestId: 'site:prompt', key: 's', meta: true } as const
 
 // Stands for the engine: a settings file, a language setting and the toast log.
-const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown; readThrows?: boolean; noHome?: boolean } = {}) => {
+// `env` replaces the default environment (CLAUDE_CONFIG_DIR only) with the names given.
+const engine = (on: any, o: { text?: string; version?: number; missing?: boolean; write?: () => unknown; language?: unknown; readThrows?: boolean; noHome?: boolean; env?: Record<string, string> } = {}) => {
   let opened = 0
   const writes: { path: string; text: string; ifVersion: unknown }[] = []
   const toasts: string[] = []
@@ -26,7 +27,9 @@ const engine = (on: any, o: { text?: string; version?: number; missing?: boolean
   on('store.get', () => ({ value: undefined }))
   on('agent.list', () => ({ value: [] }))
   on('vcs.detect', () => ({ vcs: 'git', root: '/', mainRoot: null, branch: 'main', revision: null, defaultBranch: null, remote: null }))
-  on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'CLAUDE_CONFIG_DIR' && !o.noHome ? HOME : undefined }))
+  on('env.get', (_: unknown, e: { name: string }) => ({
+    value: o.env ? o.env[e.name] : e.name === 'CLAUDE_CONFIG_DIR' && !o.noHome ? HOME : undefined,
+  }))
   on('settings.read', (_: unknown, e: any) => {
     if (o.readThrows && e.source === undefined) throw new Error('settings unreadable')
     return { value: o.language === undefined ? {} : { language: o.language } }
@@ -108,6 +111,26 @@ test('a broken settings file is not written', async ($, on) => {
   await band.press({ key: 'place:dictation' })
   expect(writes).toHaveLength(0)
   expect(toasts.some(t => /not a JSON object/.test(t))).toBe(true)
+  await band.unmount()
+})
+
+// macOS and Linux: no CLAUDE_CONFIG_DIR and no USERPROFILE, so the folder is .claude in HOME.
+test('without CLAUDE_CONFIG_DIR or USERPROFILE the settings file is found in HOME', async ($, on) => {
+  const { writes, toasts } = engine(on, { env: { HOME: 'D:/home' } })
+  const band = await start($)
+  await band.press({ key: 'place:dictation' })
+  expect(writes).toHaveLength(1)
+  expect(writes[0]!.path).toBe(FILE)
+  expect(toasts).toContain('Dictation: Ukrainian')
+  await band.unmount()
+})
+
+test('USERPROFILE comes before HOME', async ($, on) => {
+  const { writes } = engine(on, { env: { USERPROFILE: 'D:/home', HOME: 'D:/elsewhere' } })
+  const band = await start($)
+  await band.press({ key: 'place:dictation' })
+  expect(writes).toHaveLength(1)
+  expect(writes[0]!.path).toBe(FILE)
   await band.unmount()
 })
 
