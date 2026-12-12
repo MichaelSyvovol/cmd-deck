@@ -1,0 +1,20 @@
+{
+  "release-type": "simple",
+  "bump-minor-pre-major": true,
+  "packages": {
+    ".": {
+      "package-name": "cmd-deck",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugin/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ],
+      "include-component-in-tag": true,
+      "component": "cmd-deck",
+      "tag-separator": "--",
+      "release-as": "0.1.0"
+    }
+  }
+}
