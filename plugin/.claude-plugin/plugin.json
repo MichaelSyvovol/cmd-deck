@@ -1,5 +1,6 @@
 {
   "name": "cmd-deck",
+  "version": "0.1.0",
   "description": "Claude Code mod: status line, band, and a pane with Hooks, PRs, Issues and Agents tabs.",
   "license": "MIT",
   "author": {
