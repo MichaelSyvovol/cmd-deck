@@ -15,8 +15,9 @@ const SETTINGS_SOURCES = ['user', 'project', 'local'] as const
 const MAX_AUTO = 15
 
 // Lists settings hooks (each source as loaded) and the enabled plugins' hooks.json files.
+// The config folder: CLAUDE_CONFIG_DIR, else .claude in USERPROFILE (Windows) or HOME (macOS, Linux). An empty variable counts as unset.
 export async function claudeHome($: EngineInterface): Promise<string> {
-  return (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('USERPROFILE')}/.claude`
+  return (await $.env.get('CLAUDE_CONFIG_DIR')) || `${(await $.env.get('USERPROFILE')) || (await $.env.get('HOME'))}/.claude`
 }
 
 export async function collect($: EngineInterface, cwd: string) {

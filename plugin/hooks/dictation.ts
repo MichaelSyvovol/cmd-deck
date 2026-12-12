@@ -20,7 +20,9 @@ export async function loadDictation($: EngineInterface): Promise<void> {
 export async function toggleDictation($: EngineInterface): Promise<void> {
   try {
     // claudeHome would give `undefined/.claude` here; refuse rather than write into the current folder.
-    if (!(await $.env.get('CLAUDE_CONFIG_DIR')) && !(await $.env.get('USERPROFILE'))) throw new Error('no Claude config folder (CLAUDE_CONFIG_DIR and USERPROFILE are not set)')
+    if (!(await $.env.get('CLAUDE_CONFIG_DIR')) && !(await $.env.get('USERPROFILE')) && !(await $.env.get('HOME'))) {
+      throw new Error('no Claude config folder (CLAUDE_CONFIG_DIR, USERPROFILE and HOME are not set)')
+    }
     const path = `${await claudeHome($)}/settings.json`
     let text = ''
     let version = 0
