@@ -1,5 +1,7 @@
 # cmd-deck
 
+![cmd-deck banner](assets/github-social-preview.jpg)
+
 [![ci](https://github.com/MichaelSyvovol/cmd-deck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MichaelSyvovol/cmd-deck/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-D97757)
